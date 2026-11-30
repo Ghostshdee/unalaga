@@ -89,7 +89,7 @@ function initParallax() {
 document.addEventListener('DOMContentLoaded', initParallax);
 
 /* ═══════════════════════════════════════════════════════════════════
-   MODAL — «Шинэ захиалга үүсгэх» (BUILD.md §4, 2-р алхам)
+   MODAL — «Зар оруулах» (BUILD.md §4, 2-р алхам)
    Нээх/хаах · аймаг дүүргэх · жолооч↔захиалагч · форм шалгах.
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -450,7 +450,7 @@ function initModal() {
   form.addEventListener('change', clearErrorOnInput);
   document.getElementById('fConsent').addEventListener('change', syncSubmit);
 
-  /* drivers.html-ийн «Захиалга» → index.html#order — энд ирээд нээгдэнэ */
+  /* drivers.html-ийн «Зар оруулах» → index.html#order — энд ирээд нээгдэнэ */
   if (location.hash === '#order') {
     const params = new URLSearchParams(location.search);
     history.replaceState(null, '', location.pathname + location.search);
@@ -484,7 +484,7 @@ function initModal() {
     openPendingEdit(false);
   }
 
-  /* Mobile доод цэсийн «Захиалга» гэх мэт нэмэлт нээгчид */
+  /* Мобайл доод цэсийн «Зар оруулах» гэх мэт нэмэлт нээгчид */
   for (const el of document.querySelectorAll('[data-open-order]')) {
     el.addEventListener('click', (e) => {
       e.preventDefault();   /* sidebar-ын <a href="index.html#order"> — хуудас дахин ачаалахгүй */
@@ -1308,7 +1308,7 @@ function loadPosts() {
   }, 60000);
 }
 
-/* Формыг анхны байдалд нь буцаана — дараагийн захиалга цэвэрхэн эхэлнэ */
+/* Формыг анхны байдалд нь буцаана — дараагийн зар цэвэрхэн эхэлнэ */
 function resetForm(form) {
   form.reset();
   for (const bad of form.querySelectorAll('.is-bad')) bad.classList.remove('is-bad');
@@ -1318,7 +1318,7 @@ function resetForm(form) {
   for (const node of form.querySelectorAll('[data-new-only]')) node.hidden = false;
   for (const r of form.querySelectorAll('input[name="role"]')) r.disabled = false;
   const title = document.getElementById('orderTitle');
-  if (title) title.textContent = 'Шинэ захиалга';
+  if (title) title.textContent = 'Зар оруулах';
   syncRoleUI();
   syncSubmit();
 }

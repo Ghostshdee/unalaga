@@ -211,9 +211,10 @@ function renderMyPosts() {
 
   if (!mine.length) {
     box.appendChild(el('p', 'profile-empty', 'Та одоогоор зар нийтлээгүй байна.'));
-    const a = el('a', 'btn btn-primary', 'Захиалга үүсгэх');
+    const a = el('a', 'btn btn-primary', 'Зар оруулах');
     a.href = 'index.html#order';
     box.appendChild(a);
+    box.appendChild(el('p', 'post-hint', 'Үнэгүй · Бүртгэлгүй'));
     return box;
   }
 
@@ -258,9 +259,10 @@ async function fillMyPosts(box, mine, skel) {
   if (!rows.length) {
     if (!offline) {
       box.appendChild(el('p', 'profile-empty', 'Идэвхтэй зар алга. Зарын хугацаа өнгөрсөн эсвэл устгагдсан байна.'));
-      const a = el('a', 'btn btn-primary', 'Захиалга үүсгэх');
+      const a = el('a', 'btn btn-primary', 'Зар оруулах');
       a.href = 'index.html#order';
       box.appendChild(a);
+      box.appendChild(el('p', 'post-hint', 'Үнэгүй · Бүртгэлгүй'));
     }
     return;
   }

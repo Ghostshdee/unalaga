@@ -256,6 +256,21 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
 }
 .btn-primary:hover { background: var(--blue-dark); }
 
+/* Зар оруулах товчны тайлбар — хоёр горимд уншигдана, жижиг дэлгэцэнд нэг мөр. */
+.post-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+.post-hint {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
 /* "Холбогдох" — картын гол үйлдэл */
 .btn-contact {
   flex-shrink: 0;
@@ -595,6 +610,7 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
   box-shadow: var(--glow);
 }
 .hero-cta:hover { background: var(--flag-gold-hi); }
+.hero .post-hint { color: var(--on-dark-soft); }
 
 .section-title {
   font-size: var(--text-h1);
@@ -1508,6 +1524,7 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: flex-start;   /* «Зар оруулах» + доорх тайлбар өндөр болсон — хажуугийн товч сунахгүй */
   gap: var(--space-3);
   margin-top: var(--space-5);
 }
@@ -1581,7 +1598,7 @@ body.is-offline .main { padding-bottom: calc(var(--space-6) + 76px); }
 .bottom-nav { display: none; }
 
 /* ═══════════════════════════════════════════════════════════════════
-   MODAL — Шинэ захиалга (BUILD.md §4)
+   MODAL — Зар оруулах (BUILD.md §4)
    Сүүдэр ЗӨВХӨН энд — хөвж байгаа зүйл (DESIGN §4).
    Мобайлд доороос дээш гарах bottom sheet (DESIGN §8).
    ═══════════════════════════════════════════════════════════════════ */
@@ -1993,6 +2010,10 @@ body.is-locked { overflow: hidden; }
     color: var(--ink-muted);
     font-size: var(--text-tiny);
     font-weight: 500;
+    /* «Зар оруулах» 320px-ийн 5 товчтой цэсэнд (map.html) хоёр мөр болж хазайдаг байсан →
+       нэг мөр, голдоо; хөрш баганын богино бичиг рүү хэдхэн px гарна, давхцахгүй */
+    min-width: 0;
+    white-space: nowrap;
   }
   .bnav-link .ic { width: 22px; height: 22px; }
   .bnav-link.is-active { color: var(--link); font-weight: 600; }

@@ -133,7 +133,7 @@
       <nav aria-label="Үндсэн цэс">
         <ul class="nav">
           <li><a class="nav-link is-active" href="./" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.5 9.4V20h13V9.4"/></svg>Нүүр хуудас</a></li>
-          <li><a class="nav-link" href="index.html#order" data-open-order><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>Захиалга өгөх</a></li>
+          <li><a class="nav-link" href="index.html#order" data-open-order><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>Зар оруулах</a></li>
           <li><a class="nav-link" href="profile.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Профайл</a></li>
         </ul>
       </nav>
@@ -198,7 +198,8 @@
         <div class="hero-inner">
           <h1 class="hero-title">Хаашаа явах вэ?</h1>
           <p class="hero-sub">Сул суудал, хоосон ачааны машиныг тээвэр хэрэгтэй хүнтэй холбоно.</p>
-          <button class="btn btn-primary hero-cta" type="button">+ Шинэ захиалга үүсгэх</button>
+          <button class="btn btn-primary hero-cta" type="button">Зар оруулах</button>
+          <p class="post-hint">Үнэгүй · Бүртгэлгүй</p>
         </div>
       </section>
 
@@ -223,7 +224,7 @@
           <li>Дээд талын хайх дүрс дээр дарж, газраа сонгоод «Зар харах» дарна.</li>
           <li>Хайсан чиглэлийн зарууд гарч ирнэ.</li>
           <li>Зар дээрх «Дугаар харах» товчийг дарж жолоочийн утсыг аваарай.</li>
-          <li>«Захиалга үүсгэх» хэсэгт жолооч эсвэл захиалагчаа, дараа нь тээврийн төрлөө сонгоно.</li>
+          <li>«Зар оруулах» хэсэгт жолооч эсвэл захиалагчаа, дараа нь тээврийн төрлөө сонгоно.</li>
           <li>Хаанаас, хаашаа, юуг бөглөөд «Нийтлэх» дарна.</li>
         </ol>
       </section>
@@ -253,9 +254,12 @@
       <!-- Хоосон үед юу хийхийг заана (DESIGN §7) -->
       <div class="feed-empty" id="feedEmpty" hidden>
         <p class="feed-empty-title">Энэ чиглэлд одоогоор зар алга.</p>
-        <p class="feed-empty-text">Та захиалга үүсгэвэл жолооч нар харах болно.</p>
+        <p class="feed-empty-text">Та зар оруулбал жолооч, захиалагч харах болно.</p>
         <div class="feed-empty-actions">
-          <button class="btn btn-primary" type="button" data-open-order>Захиалга үүсгэх</button>
+          <div class="post-action">
+            <button class="btn btn-primary" type="button" data-open-order>Зар оруулах</button>
+            <p class="post-hint">Үнэгүй · Бүртгэлгүй</p>
+          </div>
           <button class="btn btn-ghost" type="button" data-clear-filters>Шүүлтүүр арилгах</button>
         </div>
       </div>
@@ -573,16 +577,16 @@
 
   <!-- ═══════════════ ДООД ЦЭС — зөвхөн мобайлд (DESIGN §8) ═══════════════
        640px-ээс доош sidebar-ын оронд. «Хайх» нь дэлгэц дүүрэн хайлт,
-       «Захиалга» нь modal нээнэ. Бусад нь sidebar-тай адил одоохондоо ажиллахгүй. -->
+       «Зар оруулах» нь modal нээнэ. Бусад нь sidebar-тай адил одоохондоо ажиллахгүй. -->
   <nav class="bottom-nav" aria-label="Доод цэс">
     <a class="bnav-link is-active" href="./" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.5 9.4V20h13V9.4"/></svg>Нүүр</a>
     <button class="bnav-link" type="button" data-open-search><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m21 21-5.4-5.4"/></svg>Хайх</button>
-    <button class="bnav-link bnav-order" type="button" data-open-order><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Захиалга</button>
+    <button class="bnav-link bnav-order" type="button" data-open-order><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Зар оруулах</button>
     <a class="bnav-link" href="profile.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Профайл</a>
   </nav>
 
 
-  <!-- ═══════════════ MODAL — Шинэ захиалга (BUILD.md §4) ═══════════════
+  <!-- ═══════════════ MODAL — Зар оруулах (BUILD.md §4) ═══════════════
        Дүрс тэмдэгт emoji биш inline SVG — sidebar, header-тэй нэг маяг.
        Мобайлд доороос дээш гарах bottom sheet болно (DESIGN §8). -->
   <div class="modal" id="orderModal" hidden>
@@ -590,7 +594,7 @@
 
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
       <header class="modal-head">
-        <h2 class="modal-title" id="orderTitle">Шинэ захиалга</h2>
+        <h2 class="modal-title" id="orderTitle">Зар оруулах</h2>
         <button class="modal-x" type="button" data-close aria-label="Хаах">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>

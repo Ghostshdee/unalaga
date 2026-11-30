@@ -134,7 +134,7 @@
         <ul class="nav">
           <li><a class="nav-link" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.5 9.4V20h13V9.4"/></svg>Нүүр хуудас</a></li>
           <li><a class="nav-link is-active" href="drivers.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v6M4.6 16l5.2-3M19.4 16l-5.2-3"/></svg>Жолооч хайх</a></li>
-          <li><a class="nav-link" href="index.html#order"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>Захиалга өгөх</a></li>
+          <li><a class="nav-link" href="index.html#order"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>Зар оруулах</a></li>
           <li><a class="nav-link" href="profile.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Профайл</a></li>
         </ul>
       </nav>
@@ -203,9 +203,12 @@
 
       <div class="feed-empty" id="driverEmpty" hidden>
         <p class="feed-empty-title">Энэ шүүлтүүрт тохирох жолооч алга.</p>
-        <p class="feed-empty-text">Шүүлтүүрээ арилгаж үзнэ үү. Туршилтын хувилбарт захиалга жолооч нарт хүрэхгүй.</p>
+        <p class="feed-empty-text">Шүүлтүүрээ арилгаж үзнэ үү. Туршилтын хувилбарт зар жолооч нарт хүрэхгүй.</p>
         <div class="feed-empty-actions">
-          <a class="btn btn-primary" href="index.html#order">Захиалга үүсгэх</a>
+          <div class="post-action">
+            <a class="btn btn-primary" href="index.html#order">Зар оруулах</a>
+            <p class="post-hint">Үнэгүй · Бүртгэлгүй</p>
+          </div>
           <button class="btn btn-ghost" type="button" id="driverClear">Шүүлтүүр арилгах</button>
         </div>
       </div>
@@ -214,11 +217,11 @@
 
   <!-- ═══════════════ ДООД ЦЭС — зөвхөн мобайлд (DESIGN §8) ═══════════════
        640px-ээс доош sidebar-ын оронд. «Хайх» нь дэлгэц дүүрэн хайлт,
-       «Захиалга» нь modal нээнэ. Бусад нь sidebar-тай адил одоохондоо ажиллахгүй. -->
+       «Зар оруулах» нь modal нээнэ. Бусад нь sidebar-тай адил одоохондоо ажиллахгүй. -->
   <nav class="bottom-nav" aria-label="Доод цэс">
     <a class="bnav-link" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.5 9.4V20h13V9.4"/></svg>Нүүр</a>
     <button class="bnav-link" type="button" data-open-search><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m21 21-5.4-5.4"/></svg>Хайх</button>
-    <a class="bnav-link bnav-order" href="index.html#order"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Захиалга</a>
+    <a class="bnav-link bnav-order" href="index.html#order"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Зар оруулах</a>
     <a class="bnav-link" href="profile.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Профайл</a>
   </nav>
 
