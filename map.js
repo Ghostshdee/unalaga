@@ -160,6 +160,80 @@ function drawMap(svg, routes, onPick) {
     dots.appendChild(g);
   }
   svg.appendChild(dots);
+  placeLabels();
+}
+
+/* Нэр давхцахгүй байрлуулах (2026-12-04). Утсанд фонт 26px болдог тул LABEL_POS-ийн тогтмол
+   байрлал хангалтгүй. Нэр бүрд LABEL_POS-ийг эхэлж, дараа нь цэгийн эргэн тойрны 8 байрлалыг
+   туршиж давхцалгүйг сонгоно (сонгосон, чиглэлтэй аймаг түрүүлж байрлана). Багтахгүй бол
+   хамгийн бага давхцалтайг авна — нэрийг нуухгүй. Фонт ачаалсны дараа ба сонголтын дараа дахин. */
+function placeLabels() {
+  const svg = document.getElementById('mapSvg');
+  if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+  const vb = svg.viewBox.baseVal;
+  const PAD = 4;
+  const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const items = [];
+  for (const g of svg.querySelectorAll('.map-aimag')) {
+    const dot = g.querySelector('.map-dot');
+    const label = g.querySelector('.map-label');
+    if (!dot || !label) continue;
+    items.push({ g, label, name: g.dataset.aimag, x: +dot.getAttribute('cx'), y: +dot.getAttribute('cy'), r: +dot.getAttribute('r') });
+  }
+  const rank = (it) => (it.g.classList.contains('is-picked') ? 0 : it.g.classList.contains('has-routes') ? 1 : 2);
+  /* Шахуу хэсгийнх (ойр 3 цэгтэй) түрүүлж байрлана — сонголт ихтэй нь дараа нь зай олно */
+  const crowd = (it) => items.filter((o) => o !== it && Math.hypot(o.x - it.x, o.y - it.y) < 110).length;
+  for (const it of items) it.crowd = crowd(it);
+  items.sort((a, b) => rank(a) - rank(b) || b.crowd - a.crowd);
+  const dots = items.map((it) => ({ x: it.x - it.r - 2, y: it.y - it.r - 2, w: 2 * it.r + 4, h: 2 * it.r + 4 }));
+  const placed = [];
+  const put = (it, c) => {
+    it.label.setAttribute('x', it.x + c[0]);
+    it.label.setAttribute('y', it.y + c[1]);
+    it.label.setAttribute('text-anchor', c[2]);
+  };
+  try {
+    for (const it of items) {
+      const fs = parseFloat(getComputedStyle(it.label).fontSize) || 22;
+      const gap = it.r + 6;
+      const cands = [
+        LABEL_POS[it.name] || [0, -(it.r + 8), 'middle'],
+        [0, -(it.r + 8), 'middle'], [0, it.r + fs, 'middle'],
+        [gap, fs * 0.35, 'start'], [-gap, fs * 0.35, 'end'],
+        [gap - 2, -(it.r + 4), 'start'], [-(gap - 2), -(it.r + 4), 'end'],
+        [gap - 2, it.r + fs - 2, 'start'], [-(gap - 2), it.r + fs - 2, 'end'],
+        /* хоёр дахь эгнээ — алс */
+        [0, -(it.r + 8 + fs), 'middle'], [0, it.r + 2 * fs, 'middle'],
+        [fs * 1.6, -(it.r + 8), 'middle'], [-fs * 1.6, -(it.r + 8), 'middle'],
+        [fs * 1.6, it.r + fs, 'middle'], [-fs * 1.6, it.r + fs, 'middle'],
+        [gap, -(it.r + 4 + fs), 'start'], [-gap, -(it.r + 4 + fs), 'end'],
+        [gap, it.r + 2 * fs - 2, 'start'], [-gap, it.r + 2 * fs - 2, 'end']
+      ];
+      let best = null;
+      for (const c of cands) {
+        put(it, c);
+        const b = it.label.getBBox();
+        const box = { x: b.x - PAD, y: b.y - PAD, w: b.width + 2 * PAD, h: b.height + 2 * PAD };
+        let cost = 0;
+        if (box.x < vb.x || box.y < vb.y || box.x + box.w > vb.x + vb.width || box.y + box.h > vb.y + vb.height) cost += 1e6;
+        for (const p of placed) cost += area(box, p);
+        for (const d of dots) cost += area(box, d);
+        /* цэгээсээ холдох торгууль — нэр аль цэгийнх болох нь ойлгомжтой байх */
+        const dx = Math.max(box.x - it.x, 0, it.x - (box.x + box.w)), dy = Math.max(box.y - it.y, 0, it.y - (box.y + box.h));
+        cost += 6 * Math.max(0, Math.hypot(dx, dy) - (it.r + 10));
+        if (!best || cost < best.cost) best = { c, cost, box };
+        if (cost === 0) break;
+      }
+      put(it, best.c);
+      placed.push(best.box);
+    }
+  } catch (e) { /* SVG харагдахгүй (display:none) үед getBBox алдаа өгч болно — хуучин байрлал хэвээр */ }
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLabels);
+let placeTimer = 0;
+if (typeof window !== 'undefined') {   /* тестийн орчинд (vm) window байхгүй */
+  window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeLabels, 200); });
 }
 
 /* Сонгосон аймгийн бодит зарыг чиг, үүрэгтэй нь жагсаана. */
@@ -173,6 +247,7 @@ function renderPicked(name, data, quick, direction, onRoute) {
   for (const line of document.querySelectorAll('.map-route')) {
     line.classList.toggle('is-picked', line.dataset.a === name || line.dataset.b === name);
   }
+  placeLabels();   /* сонгосон нэр томордог — дахин байрлуулна */
 
   const sel = document.getElementById('mapAimag');
   if (sel.value !== name) sel.value = name;
