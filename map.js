@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════
    Уналага.мн — map.js
-   Чиглэлийн схем (Төлөвлөгөө Фаз 1.4). Бодит газрын зураг БИШ —
-   22 аймгийн төвийг ойролцоо байрлалаар, жолоочийн чиглэлийг зураасаар.
-   Одоохондоо SVG схем; өгөгдлийн хэсгийг дараагийн зурагт ашиглана.
+   Чиглэлийн газрын зураг (2026-12-20): хиймэл дагуулын хавтан (NASA), жолоочийн
+   чиглэл жинхэнэ замаар (OpenStreetMap), томруулж чирнэ. Удаан сүлжээнд схем хэвээр.
+   Өгөгдлийн хэсэг (collectRoutes …) зурагнаас хамаарахгүй — тест vm-д ажиллана.
    db.js, app.js-ийн ДАРАА ачаална (AIMAGS, el).
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -17,36 +17,69 @@ const AIMAG_LONLAT = {
   'Увс': [92.07, 49.98], 'Ховд': [91.64, 48.01], 'Хөвсгөл': [100.16, 49.63], 'Хэнтий': [110.66, 47.32]
 };
 
-/* Монгол улсын хилийн маш ойролцоо тойм — зөвхөн чиглүүлэх дэвсгэр */
-const OUTLINE = [
-  [87.75, 49.17], [88.9, 49.5], [90.0, 50.05], [91.4, 50.5], [92.3, 50.8], [94.2, 50.6],
-  [95.1, 49.95], [97.3, 49.75], [98.2, 50.4], [97.9, 51.0], [98.9, 52.1], [100.0, 51.7],
-  [102.0, 51.4], [102.3, 50.5], [103.7, 50.1], [105.9, 50.4], [106.9, 50.3], [108.5, 49.3],
-  [110.7, 49.2], [111.9, 49.4], [114.4, 50.3], [116.7, 49.9], [115.5, 48.1], [117.8, 48.0],
-  [119.9, 46.7], [118.0, 46.6], [116.2, 45.7], [114.5, 44.9], [112.6, 44.9], [111.3, 44.4],
-  [111.9, 43.7], [110.4, 42.8], [107.7, 42.4], [105.0, 41.6], [104.5, 41.9], [100.8, 42.6],
-  [96.3, 42.7], [95.3, 44.2], [93.5, 44.9], [90.9, 45.3], [90.6, 46.0], [91.0, 46.9],
-  [90.3, 47.7], [88.9, 48.1], [88.0, 48.6]
-];
-
-/* Төв хэсэгт аймгууд ойрхон — давхцахгүйн тулд нэрийн байрлал: [dx, dy, зэрэгцүүлэлт].
-   Жагсаалтад байхгүй аймгийн нэр цэгийн дээр голлоод гарна. */
-const LABEL_POS = {
-  'Улаанбаатар': [14, -12, 'start'], 'Төв': [-14, 26, 'end'], 'Дундговь': [0, 34, 'middle'],
-  'Говьсүмбэр': [14, 8, 'start'], 'Булган': [-14, 8, 'end'], 'Дархан-Уул': [14, 8, 'start'],
-  'Өвөрхангай': [0, 36, 'middle'], 'Баянхонгор': [-14, 8, 'end'], 'Говь-Алтай': [0, 36, 'middle'],
-  'Сүхбаатар': [0, 36, 'middle']
-};
+/* Жинхэнэ зам ба хил — нэг удаа бэлдсэн (© OpenStreetMap-ийн оролцогчид, ODbL).
+   net: замын сүлжээ — a: аймгууд (эхний цэгүүд нь), n: уулзварууд (polyline),
+   e: [уулзвар, уулзвар, жолоодох секунд, завсрын цэгүүд]; border: Монголын хил */
+const GEO = {"net":{"a":["Улаанбаатар","Архангай","Баян-Өлгий","Баянхонгор","Булган","Говь-Алтай","Говьсүмбэр","Дархан-Уул","Дорноговь","Дорнод","Дундговь","Завхан","Орхон","Өвөрхангай","Өмнөговь","Сүхбаатар","Сэлэнгэ","Төв","Увс","Ховд","Хөвсгөл","Хэнтий"],"n":"_}f\\_hg`AdxG`yiBgh\\rf_Flhu@u}pEcer@y{u@ntn@h_mC`EqikFcc|@han@`zxAuypAib}@gvtArbl@|h`Dqme@n_wDelXgzkC`bu@~~Wjps@_`_@yv{@o`lDejdAv`iCnly@qXwot@b_tGdne@dlGms^uleDxbl@ealEacl@dalEL?jebAi|IzA?ed~@i_Fn~d@o`FJcIr[slJieFskJh_]ueBqBcAxWwd@ihDog@cjK_XnXkJxiGi|BquVevCxtRuLfeMyLils@sc@JIKE~CuDbDgExi\\{|@qLeWhnc@{jC{vdAwbB~A}@wCaKtpdBafNalJy}GipzAknCbgViq@ur[oqDqcAeNgD_@dCaB~wVajDBA?Krfp@mSeDcIiOuJoij@szCAAnz@wI`Ri\\nzLkMqiKqCq|@mUeDqgA?Sx]U@?CCB?ya@ss@fbDiDul@sOskBM}IsDvdCsQe}BmBp@ko@feAwuBp{@qBiw@c@mB}@||ZicU[eAtFc@aJyEbFm@j@SbyIuxQhuPomNuln@ubIn[g\\vqJ{jq@PISMiuk@|hfMfvQat_@EaKpDkAir@}d@c|DctDgb^w`@nxFmhAbuB_|Fr|y@gofAYuBuUgd@}xD_nCfcEoxAi{XigB}dT}jSlEcP","e":[[0,83,47,""],[0,86,661,"tAs_@jAiBWsL"],[4,45,66,""],[5,113,94,"d@lA"],[20,23,2,""],[22,20,2,""],[22,23,4,""],[24,3,21,""],[25,24,33,""],[25,117,18790,"P|Nfm@`y@|JxTdJpIbVdk@dNhfA?hNeYt_CaP~|@wLba@oIl_A}O`t@_AtRwIhTyLlp@gIrTnAbNdUvr@xKj|@|@dR{Ihu@s@z@{EgCoBzKdCxQk@lVkShi@x@fOvKhs@bG|CkA|YbB~\\vBrOC|[zHzR{@|HhAlOiHjUaEj\\nFbVlQza@|Jrm@Obg@~Cj^y@hb@vIfs@pC~D~ErTyAbWxDdb@yCjJn@bOc@fTkIph@tCbVwEnb@ElNmGvLmFrEeHlPoB|PiRvo@qCpVtDzQeA|JwGpU_dA~pBsKvYiHv]iEtgAg@h{@yCzv@{IzYG~UyBhQ{Dds@"],[26,22,4346,"rBrQ{El]wHnZwPr\\aPbD_JfTk@j]wA`MwD`IwDzCqOj]qK|f@y\\tk@oK|m@IxOhLdOvHdTKjPiDzV{@bZwCtPr@|U{Atw@"],[26,30,21781,"dIsItFs\\pF~BzA`DtDmD`Ryf@rCsNt^me@tDuDRrAtIeP`EmDxN}[lIkWhIiMjMsAtPdDvB{C\\qD~MuIpGyH|AlDpNoInP_Qz`@}JjVa_@dKiVlEwV`Sk[fC_CpQwBtAoBSoDhBQlCcGhFwElScEdOoJ~FuAnH}RhIgIjCwOjLkObOuH`SsO~Fi@{AaH^wAnReHjKqIlCqh@qAcNzFmYjQ}f@rQeSjo@sc@rI{RvRkKfVgXxU{\\dMoE|Oh@bSsL|p@ou@`H_PrH~D~t@vP~KYdX{FhIxAnM{Dff@uDfLeSb@{MnEmE"],[27,24,23005,"|LnJzMrk@jEnAvCxFxI`@`H|HtJdc@rM~XdA~c@lEvPrFuBxLNrK`a@jOzVrHbHx@M^oI`Di@rIhIbWpIvNrBdIU~EsBxAkDxD{@rEtAnBbFvA~R`DbL`StRbOfElWlQ|LhRp@vF`DpG~ZvSzKrLpKfA|EaCnCeJ`@}IcCsK`B{JrU_c@hNqJ~I|@b]}@vT`KxE_@rJtBfMmBlFnA~BoA|FdCzKuBlFl@jPt\\xJnD|QaArHzInIxEjNdDtCgAlI|DbDsArEbCt@{@lFnF~N|DvHnN`FtEbAfErFw@jF}DrCDjK`FtRdAhF~CXtE"],[27,120,17140,"iDvHqPbDqFrJuJdHeD~[oGbYaFnMd@xHy@`HkFdRdCrh@eGzRuPhJmG`KgGfTaEv[iJnJ_GKmF|DgLpAkIcC_Lx@uh@db@}ClJThgAsWn]iSrc@gOvToGvNeB~I{OdW{AhFd@|WkQ`o@eUhKmNtNgJpT{DtUoLpPkQ|CkBb_@xGx\\{@jm@y@dEgDjlA~CfLgD|YlJ`NdAfGmG~w@\\nNrE|d@rPhj@QvGnIjb@`Avs@|EdYnB~VjDdLyErO}Avj@qElG~@fM}BtKSbLeDnWc[|MgC~De@nEz@~Nk@dE_F~@uHrFeB|HeI|F_ZbDoLlQcJhGqFzKiBdL_DpF}GvEgGXiQuJy^rKw\\fFwQ[cGlBqPkDoEf@aJgGuKe[uVa^mHqGmDzFyA`PwLb\\VzJ{AjN{DzNoEpCcCvFkBjJRrHwCvCe@`Dk@d[rEdd@aInUiAnf@{Fz_@vDxn@Yld@wDhKGbH{BtHaB`UqC|HUrEmOdI_EdKsEtR{Ebe@Ir_@lFdsA"],[28,1,110,"n@S"],[28,27,52,""],[29,28,1997,"aFdPc@x[qDh]WxGvCph@sBno@aEvOuBdXv@dTcBrGfAvHeEnETzIcAlCtClXaBzHDzGbA~Ca@pNnAvEoClG"],[29,30,5561,"{D{WoE}M_a@{`@oDiHaIqc@qGeI{AcF_BmNaFcP_Fav@iE{Qmk@{x@qEwIcA_Gu]oHcCqF_LsAcPcNaAmGgBkA[gFkBR"],[30,38,4619,"wRoKcKHqEiCqAx@w@iLiOki@iAcLpAa_AcA{^x@cUtDuObHkt@uH{c@s@{\\pDuo@dAmvA"],[31,13,81,""],[31,25,11806,"jSdBnBhDvc@~eAh\\h`AvHhM`DbUbb@|ShHbe@Pze@nBn[vNla@l@j_@lLno@lZpa@rOnGxl@n_@dFrEv@nGU~ReBvLhAvDaChu@fBlTm@vFiChFiDnA{UYeFtSoP``@yN`s@sEnd@gExH}A~SkBfH`EtTkAbRlA|FEvNpAvRrDpInD~Ux@vNkAxDJjHhDxUcWhg@uUvw@sQx_@{N|c@gG`LPfNuAjRrDzHEbEaOrI@|DsWfWmKzFiTjE"],[32,31,29,""],[32,33,581,""],[34,32,1472,"pY~c@xQdL|Om@vEtDpCdI`B|@pGkB`JoIjJl@"],[34,36,6787,"sXeAkXjFkHoEyJJoXxXiE~ToEfIiE~CeBfIwEpGkEx@yEmD}B`CeIxAiMlKgb@_BsFbA{VqPuL|BkLdMaGke@_@wt@mEoHaW}PsE`@wf@kHkMQ"],[35,29,3578,"kCjJk]bi@gDvPn@pMcAbDqFrGqH~@iLfKms@`~@}AfJ_IprAyBjHyHbH@tKyCrRsJdXo@rq@jIv^gAvPAtYoG|PoCjCyC`PJlTeEl]"],[35,36,331,"rLcKtDy@"],[37,34,1546,"`c@po@|H|PjPnOfLlRpB~O"],[37,40,5743,"dGeE|JwSzFmDdUwI`VgAtRyFdKZbJyHhJwDjf@uNvc@{Qzh@ma@b\\cSbV}@"],[38,45,8904,"IiBiHlEiEPw\\nPu[fBq]lJuIo@kLoEoHd@qUwX_Gc@qQlLqO`AwL_CeC}CsSuGmNiI_KwAs@lAiJqM_EkMe@sKwCcIDyCmGuHoSrK{UkKoCHmXhHiSpSkHxB{Nd@uEeByEqYqDcEeNmFaJh@uAlDgK_G_JgBqQoM_FdB}JiEsHrAyDtCcLpQoI~AmDhD"],[39,36,4139,"yEbFyHl[yQnXqEdMqRt]cBxGaGhG{KxDcJ~GgCtKc@fTyIpXgC~WaDnLi@l`@"],[39,37,1859,"zW~h@fh@bf@fJzBdSg@dB|_@"],[40,33,7181,"gCtHgApPIhKdB|P{Ddl@d@zIoArQq@hr@yDdf@sCvJuH|i@qFlLbBrDcCrl@sIt["],[40,48,7624,"rLyGxWcGtr@_Zx}@gj@|XgY~RcNffA{`@bg@c[bQ}EvG}FtIsBr\\sUjHgBtHcO~PiT"],[41,26,11831,"{Pn[}\\f`AyHnMgGvSgTfYyQ`II|OhJxWmArL|EdHbAbHCfJ}BbO`@tElB`IrHzIbA`KrC`AjEjNcChQ}@hYJdi@cPlc@uC|A_WDaWlOiCmEuRmBaPcHoDBsCbD_RoViDyLmIoJ}I}UsHgKq`@oXkQhB}PiAkGbNgHjf@wEvNgM~OgAp{@gVjeByWnUaOtTy@nEsD`EqE`UeCnhAyEbw@r@fKi@dl@jAraDzMli@f@nI`Orf@`ElTzChGmBpi@rHluAL~XgFjYhDlr@xDtKOfe@fGv^u@~I`@tO"],[42,41,3,""],[42,44,72,""],[43,41,3,""],[43,42,3,""],[44,4,62,"t@j@"],[44,45,89,"`BaF"],[46,35,2607,"kGzJwB`IuD~b@gCv|@|FjaAjD`NbRfd@jC`^hHhLzBhMvFpOlHjN|KlH`KbXnJjE`Kba@"],[46,39,3006,"lW|SnOuAhI}K|Wx@`a@fFrLG|EpHnCiBf^fPn^tFra@xO|CdElHjb@xRhF"],[47,38,7481,"qUxXmDlKiCy@wBhFoIjHg`Anf@gMhBmK{EkLkBqFj@iDfFwBBeF{EgFyA}NxEmKi@oYzEmHxFcF~LmCt@tBdLkBfEqUrA{TnVwFxC}G{C"],[47,46,162,""],[48,33,13035,"j@nCm@zBkXde@oPdf@}EdIwa@|\\uG|JsInGee@nh@{SvXaL|SuEnCcW|a@sTnRoPtJoNfTgHdFoBtKf@rTgDlO_Z`^}R~e@w@vGwW|UuN~CeShUcSp]sO~_@uK~KqJxViL|L"],[49,12,12,""],[50,43,2324,"jBxQpF|LjD~BfOk@vDxAlBpW|T`m@dAnYmChLvAxH|DfFdArWjEfYq@tSnBlIc@rOt@pJ~CrJmAhQpF~YpHtHhHy@bGwD"],[50,49,99,""],[51,49,155,"BjK"],[51,50,70,""],[52,14,2684,"~Xz\\j_@`k@d[fu@|Ztm@zLh_@pI`NjD~L`NxRfAtHvDrH"],[53,48,15333,"cDY}FbFu@tCeECcMzUoIjGcOb`@{UpW_Orc@QdJyG|Xe@fSsRri@cEnEq\\~J{Kxu@yGnOmCj\\cNho@}Vh[k_@ll@g\\f\\uI~@{U|XiRxImd@`]waAfpAys@hw@cGnMiRfUwPxNyNtE}`@lVkLbWiFxGoHpT"],[53,52,4285,"hOvO|\\fVh_@hh@dVro@nSlPbSzJ|e@bBfx@rUhN|KdThK~VrS|LxF`M`NzYpR"],[54,51,5463,"~DdInAhj@qBtJTlLaEbIy@bLoFpSwGlNgBfb@qB~KwFnJmBrJoC`DgDxTbBtRmE|ODtHsJbW_Fvo@bJvhArUbb@D~]|CpXbb@|k@zBpM|AzAUbCfJ~IpFrOsAdFjAbCtAhn@nCvNwCzOmDjFFrDgEfKgAjRcBnD_@~r@bAzJm@nNdBlTjKvObEzX"],[54,56,2405,"iNqRgF}MwIaNiWyYi]{h@ye@gd@_Xk`@mOuIsIwJIcC"],[55,47,8095,"jDvk@bJtu@uJdr@zHh`@`HzSbEd_@yBhPpGlVtObPl^pOjFvFxZxu@vS~Ut@tEtl@vnA`UfqAra@xbA~GbGxYfHdq@pm@nFxHlUlGbCng@eKhz@fDx`@gD`UaEhvBeErf@tDlvAQdTjLnm@bGjPKnI"],[55,60,6869,"sBzC}VlL{Lb@{HeXsBoXR}HaH{J{H_Yco@q_@sJ_CK_T`Bee@e@qNkM{W_C}RmHkNkFgCcPaTmMwIaUe`@}GoW"],[56,57,963,"uFaH{KwEaRx@eLyD"],[57,58,54,""],[57,59,49,""],[58,16,5329,"wCqDuGiAka@mg@_L{HcEuAmMRiKvFgTeKwCkJ}g@kz@wDoJao@e]uUmHqU{Sod@kRwGRUrFoEjNkBtRgElMofB{BwR|F"],[59,7,27,""],[59,58,83,"qAO"],[60,54,9088,"cX~@aNwBiHpCmDpEmPqBcW|JwFAkEgIiCA}DfEmG~PaNvG{GfNeFnCwBfJog@vLg]mCkA{HaIuOeJ}IgDw@}OfKm{@r\\yg@oAW~CwCh@kKbUiFrCmBfNiInMZzE{DrGUpGcC~FH|JqIvi@wNjBkOfc@b@dQeC`Ei@nJz@jYeDhOwAt_@wG~GyQlIsBxCBxG"],[61,60,1,""],[61,66,2344,"tEkAdk@klAd@cJpH_SzOuEtJ}LfHiB~c@sf@|TiG"],[62,56,7574,"aXfAeNuB_HhCyD|E{QmB{EvDgGRgFfDoFBeFsIeCFyD~DuFbP}NxHsGbNkFlCcCtJag@nL_]gCqA_IiI_PaJwIsDu@sOjKe|@t\\{d@]uFeFcIzFa^bb@{UhAiJgFeUqF}QbAcVzGc\\qF}VvAw[pU}UfUoUja@uV`EsEc@"],[62,61,3,""],[63,40,21465,"uEvApCl^[`IeSnfAkDjl@iF`N_FfW]|YcJbZuAt]aV|e@yCvKTzWwAhD}AbSaG`YyAnVm@vi@~@bi@_G~VuHll@uHrQmDn[qL~l@oCdHo@nKhCr^DlRiGd[]|RwAlGpBpHq@fErH|`Ad@fU|Lz^dAnU}@rSv@jQvDbKvDlUGnl@hBnNkEzc@PvGpQdw@Dp`@cC~g@oEh^}Oh[yBpJuIlKcR`^_X`m@}Sl~@WxEfAnGsClIkAjNh@tYgClUr@|]{Mfi@kBl[nAnNc@vI_@nF"],[63,53,8118,"KrNfIfd@jYvs@l@|J|R|`A~KpNzr@|o@nGvJtPxe@hCjDrThNb_@vHjVdNv]jd@nS|OdRbEvP|JlI|IbPpC`q@uAv`@mE`u@|Gzt@vMlqBr{AnMvDlm@jEdJdDnPh@nEkAv`AdK`IpD"],[64,10,9,""],[64,63,129,"zCh@"],[65,64,223,""],[65,93,18349,"cFiWgU_i@e@_HqKga@eMsTeDwM{Peb@sAeIIw^kEwPqBqXh@g~@qA{\\qW}eBaB}^mKat@qCae@`AcNaHw^HyMoCgn@cI_r@eByDsC[aJoIcRoJwTiBuc@ByHiHksAgn@_e@cI`Ewa@iF_L[iDPo{@pBoP_Ayf@x@yTmEmkAvAcFnCu^hJcd@~EoLbAiPlCoMH{U~@gHxGiMmBaItCsB"],[67,62,2342,"}GfNsUvGaMnOwLdJ}F|IeIdCwJ|LyOpEsHfSa@zIak@`lA"],[67,66,1,""],[68,55,4001,"W~AzAxCxBlQFtx@eCxJgCnk@{An~@Hxv@nLf{A`Ltv@qA~dAyT|{A"],[68,66,940,"aFpB}GdIE~Guc@}F"],[69,68,279,"oN~S"],[69,71,1174,"zCdG`Jc@pT~GfCqAdA{D}A}IxDeE"],[70,17,7100,"bA|GNfW~GtSvHzn@Fx^pChFzChAbH|PdC`^wBtRfG~h@zB`FpHfGrAzGg@nQoElKd@tYjBlMxBhEWtFpBbNip@gi@qPcS{S}^{Iu["],[70,65,7678,"bWrKvTnF~I|GhGdBjp@u]~h@}Bp}@z@vOrCrHxKbh@xMxP`YzP`CrIqFbUiEx`@pN`~@fEdHrAz[hTfVlKlMjB|Mu@jIjBlNxD|QfNfDZrLqFxl@lYxiAxVlc@pA|f@sAdj@bO"],[71,17,6875,"jU`VfE`RrQ_S|DcKlRwSrNgB|GjE|OzAfVlKnUj[bFbLhX~UbS`MvElEvIjPzJhG~DfKfU|[bBbFtSnQlP|Ib[hY"],[72,66,1219,"S`KqE~HsHxF_KjBaFrDgBdG"],[72,69,329,"~I~UzAfK"],[73,72,657,""],[73,75,419,""],[74,67,1879,"|B`g@Lpl@cLzMwMvD{FjE_BbG"],[74,73,5,""],[74,77,415,""],[75,77,1,""],[76,71,1129,"TbVtJvScBxUf@fD"],[76,75,1,""],[78,76,1,""],[78,77,1,""],[78,81,1450,"fHmA|FdB`A`AfAlJlMdJhIc@~DfDbEyClFcUnHsRsAyh@"],[79,74,422,""],[79,85,444,"tAkBVqh@`AC"],[80,70,2890,"rFqHpNnAf`@lPp^~]|T~GhVnPrMvLxJrQjIdAdVxYti@jBh_@zN"],[80,84,439,"}B}I{IqQyEmF"],[81,80,409,"hb@nO"],[81,84,368,"~LaS"],[82,78,757,"F`HpD`PdClAnCbG"],[82,85,266,"KsM"],[83,79,252,""],[83,82,159,""],[86,85,402,"`A`BFnLiClR"],[86,87,1431,"|BqLEqF|C_CtCwO"],[87,89,40,""],[87,90,73,""],[88,84,1422,"lBxHbArUbCdAzHlSpBdUm@nJuGrOeNht@qBrE"],[88,94,10364,"pEkF|Es@|GaHdU`IvEqA|GuOxAsTpD}EtK}XnVqNvQkGlNzAfRiDvj@mn@`IyQda@aH`\\qMh_@oUzUuGjGiFfQgG|SeDpt@}VjXa`@|JeJvXsQdZwIbUqN|CoExQkl@zCiV~Io]f^ol@vV_w@dYul@`GsVfOcMndAqi@lUgB"],[89,88,579,"hByBbQq@jWpI"],[89,90,58,"eA\\"],[90,99,13514,"n@}k@rHk~@cTcnApAak@`GsPbB}L`EkIhL}t@~B{FzO}ObIcVxH}\\kEyMs@ySiLaTQ{L`CkWf@g`@dMy_Av@e`@{p@s`@cDoEwBkI?eHdFmYlPg^xByAzQV~FeINeDqAaEbAcDKuf@yBaJqt@meA{JgV]mQlFoRgI{NT}Fj@eDjNkO`DyIvGqn@|CgGhDe^vCwCbTkk@bO{ZbH{DtBmFlZc`@pKuh@pA_R~KaMzLim@bb@em@vDma@zI}QeBiXxCcp@~D_VlF}MeBiMCgJuDgOuAgPvGwFtNoUkBukDhDgj@xDmPvCw\\jBgDvA}OxBoIz@se@q@ad@hN_`@dJar@tJw]"],[91,6,43,""],[91,93,184,""],[92,91,29,""],[92,95,125,""],[94,92,122,""],[94,95,96,""],[95,96,19,""],[96,93,112,""],[96,97,5774,"dIwGtGgUvJgUzKkMxH}a@nHyYrFmMxkA}z@jPmY|Jg@zHmDbOySbJgInByKtBqc@dF}PfL{KrEeNtb@aiCvBkG|GwItEkRpGeOdHmJfNqJ"],[97,98,7082,"bHaO~Nch@jc@kz@t`@gMhg@kJrm@oR~`@qa@br@ij@lt@k_AhyAu|Abd@ul@fZwQro@yK~LeS~KzJ~@_L"],[97,100,27617,"e^_Z{D{@sBsEqJ{@_ItD_m@iOmj@_@kN{Eyb@wFez@jIkIzBcBdCs[r@gW|IyE_@yEvAcLe@}GoCgEzAyB}AoUvKkNwBiXkOcJGaCvBuRtC_n@c@u}Bo~D{g@s]yAie@Rgf@qDeLkAmReHyOiFwZeFyGkLKo^i[_JaZeAuMIc[kD_[@}d@_Iwt@_IoJ{Wcg@cGiQ_LyVuCsBoBeHoOyT}BkHcV{["],[98,8,52,""],[98,52,43144,"vArH_HpDm@nFjFp~@[lObB~RjB|gAnJvdAfFdz@fVdvBtNr[lJr_@nIre@xJzWbIbKpGnRrApMrD|nA|GxQbBpYtJtc@_@|g@`Bzz@`Pbm@|H~t@\\~UrIxTdD~BlFtStXjf@fHvSrBpM~GdNfo@|g@zEYjUb_Ar@`Fq@hDh@dXjD~MdFfJbDjOc@pI|A|JdYp_@fArI`FfFzApa@jFvc@^hm@rFlu@m@~GpBfc@xTnp@bF~a@h@fSfMrxAHfOjDtYxObq@jFrLfEbEtO|m@jBnRu@zHRrW|BnQrCwAhHfG|GIlTjFbOcAvRgFnBzAlKkFy@xCs\\~]gHtc@o@ds@tDfSxHbLnNt_ApMrh@hUpq@jN~IbEx]rKja@l@`Oy@~JbApRbKt^jFp_@~Cnb@Rj[~CpJfEha@zGxz@bBhe@hEtV@dH`G`FrEdI~H~Yjb@`@mBjd@gCpHgD_C_Lg@sUwNoOvDkBrKmF|~@sEx]yNls@cKvQuB|HcLlbA]ld@~Dd]dAlc@hFze@LfM"],[99,21,46,""],[99,100,336,"fM_I"],[100,101,9892,"iBab@CidAeDsxBjBwUkEs[{B{k@b@cLxQsBvG}EhHi\\`Xyv@dGa[d\\ihAhPo\\hIm]pS_jAnF}QdJugBvHwFvE{NfIsEtByHz@sLzEyG|Q_{@fOcu@nBeQnEsFvN_FdKgQnByL|B_aCjByNdD{K`GwPvMiU~F}O`CsN`Eyo@gBoo@Dwe@lR_p@fPcz@vJ_x@lDyc@"],[101,102,15,""],[101,103,4,""],[102,15,6,""],[103,9,10658,"{CiFgf@sW}TeHsClC{OaD{\\yRiLkPMwH}BsGgL{N{Z{[mcAwt@yFsGaDoL}LJuM{HcKXqJaByQoIiNgBkO_Qc[ei@qFkXgKc]gRg^sMia@wIwNiI_GiHcNeZoHkNiLgJsB{TmNoCoGoEuB{DkGaFaTuEoGuMeCiEoF_O{GwOaDiSmPye@cTeoA{`Amd@eZkZDkBvBsN~DbAiTsGii@"],[103,102,17,""],[104,2,9,""],[104,108,9020,"t@zCdDlAtOqH~Np@hItEjPiAjb@rGrPrFt]sKhGdAxi@}JbF}IbDkQ|DiHfFyThH}IzGc@hQaRpMo]bZwU`FqHjRwaAtJiOFcQ{DiHy@qGkB]{@{BwIhDkAy@OwMmDg\\wFwVmN{Tk@oMmD}SjHy_AzDgIhDwFxb@sZjWcGzAoEcAqFqGiI}@yOyCuDy@kTwAsGa@gZrKm\\vJch@nEu|@q@oU`Cu`@zY{~@~AeUM{LhGgShHuG~JZnE_BrH{O|QaUrb@{^|Tcp@zB{DvH_AxA_L"],[105,19,20,""],[105,107,166,"jC?"],[106,105,124,""],[106,107,90,""],[107,113,18798,"dL{^xAuJhQa]pQ}ShX}AlIuItHiMbHsUhOwUrdA{rAbk@__@~vAco@fL{_@xE}j@jTsk@fK_Orr@gv@`McJhSeZfJaIbGmNnSqJtEyOtR_Xv@ga@b[ye@OgW|@kIbKaZd@wHpE}RjFgIbAgJo@go@bE{f@gBuRnCo_@z@ad@tEwb@~DmJjOin@lXm}AhHgSbCmD~IiE~IeTbNgbAeVoeA_Fw]gCg}@dC}i@dn@mnBtf@_tAdMgh@fNk\\rAaZtJyo@_Asx@|D}j@|DyTxBuj@hLks@tDu|BjTa^fbAin@f{@qlAzSoQfDmLxCwZvBezC`C}_AeE{bAaTap@hEwLsB_N`AuQ"],[108,106,628,"|HTdJxK|D|GpDnNFzE"],[109,108,2457,"vKl@pGhNfEzC`U`\\dChH|YrGtFc@r@~Fhg@zeANvGnBtDvHzEzFqDvM_BhBzFhLjK"],[110,18,12,""],[110,104,14742,"mHxMsWfWgJj_@mYrm@wRvrA`@b]eKd]oB\\sM|`AiBj^@rTr@WnDtHfJvb@rKpZ~CdXaA~MxBrSfTbUdDvKnC`CjN`z@l`@rb@hA~G~Aff@pDdO~EjHbGzBfFmA`o@xNhB{@~A|DlJ~GbVh^zDD~l@pq@nP{J~L{@`JnEdV|DvZaAhd@nWdDxEdRfAvQ|DlNtThJjT~RnQdId\\jEvCdBjLhNlUxMvKhJdDrI~OjE|B`T~WzWbObHWpHhEfAlES|NhKrEjHfLhAfG~BnA|@vRlJjYX~HjOveAfBdD~IpD|EdF|K~\\jB`@"],[111,109,12098,"fVtIff@zu@xHxCXbPrCrLbN|RnWM~\\{DjUn@vNzD|`@lCfVfNbm@uL~QwGrJgNbUqJ`o@cC~ErArJYvp@_MvRr@tCtDr`@pKzz@kGze@wJ`Ot@|b@bWvK{@jL|Dvf@["],[111,110,2863,"mDhEeKfEkShA}[eDcNuEcPdBic@R{UcCeZiHwElHiHsQmFgHeDO}DhFqZtz@"],[112,109,11488,"bCrDrWrNvHD`VpHv]|@|XlDjTzIh\\dFxSjHjLZxFnCb`@n_@dMzDdVfUbJrEfLn[b@tHdH|]dThi@rCzA~VpHnY]dn@lKfc@lAxXlU~JhBxFbLd]pCnOpFxNRtDdFfOfJpP\\"],[112,111,1535,"y]blA_e@d~@"],[114,5,97,""],[114,113,20,""],[115,114,354,"nDzFtAvJfGfE"],[115,116,3676,"uOuJwDn@uJwEuI{NmPqQeBHoCcDiO_WeCKsEqG_EkBiEsJiMaJ_j@yD}RoI"],[117,115,1647,"W~e@dD|gAy@dQn@nd@mLho@"],[117,116,4866,"sJ|GcKnCwWnQ{YhHiQrO}VlAeFlEa[jNaGf@sLfHwJbB"],[118,11,210,"GfC"],[118,116,9183,"zCjAdN[bI|B`AoCdAxKdBg@tD_DxJaT`BoOvKkUn@jCxBgDbKqBrGvDlUzFjFtFlC|J~B~AbDjZA|Jf@hBxBMjIta@~X_e@fEkEzIoAjHtNbBrYvEbKvJAzZ}K~U`HfLoFfMiNvkA}OjShPjH`CpIrI|a@pTbI~@pJpIxIzLxIbTCpGpElHfBhMxPfCve@r@tOtB|EpB~GrKbLvJpJi@"],[119,23,18181,"gE}FsDsAw[gD_ODyTaIqEPiMfJwT`@aDsIuHaKmj@yRi\\rDqE~Bs_@ud@{C}AcBmGgL{G{Im[mEqH_ByIiBe@iI_YqCqDm[cO_EsH}K{j@kN{EwE{F{B}TwBqF_E_XyF{j@_FgTeDyFsBqPoMo_@{MgYcHiJaDmXW}\\qDyPu@wWcEmTIuWjEiRb@qHc@yPjGua@`H{K~EoO_@aQfC_d@aP}tAyCgDO{KqBMqE}GgAqU{C}NcTeZ[aJvAoMf@o]_Fgh@GisAzByUiCyh@|SkwAk@sPn@_PcKsf@fI{UmCiAmDpBkDkG{CkA"],[119,112,17744,"xGfmDwJjZ_FzZeRxH_J`S}IzWmUp_A`Ani@{@~p@hFti@pJv`@zDxXrAnMLhRlDrHtBbq@aA``@nSxl@o@t`@oIdk@aJpQm@dFyKtYgDlp@|@|Kq@rh@vBr\\WzHiq@l`AiB|OdDz[sLtn@m@dUmIbq@b@`x@~Iha@tHfs@vQpmAeE`a@uLft@wTp{@f@f_AcBbyAbAz`AfC`j@sClZuFpN_BrTxMp_BrB|G@dJue@hhCsStpAm@pj@gP~sAwI`Z}Mfs@cL`qA{W`gAcH~g@yA~|A}TfrAsD|LkDhZeHlXgA|JTdb@aNfd@wE|d@YhUoDp^cC`{@`@t`AcNtfAnA`Y"],[120,118,7603,"nOvv@`d@tfAl{@|{ACrHjKh\\l^rV~QpFvm@|g@|t@bw@jUf]n|@bRlMJ|RtIrBKdWpQlMhE|AhFpKiCjCnGlGvDVhCzDzDhEOnDdBrR`ZtOhN`HfNtA|GhMxNvNfZtPvPzPdGrGbHvGOjCgBzCtAbBi@~JzEjEhEbE~JjEpBnDeG"],[120,119,137,"eEzI"]]},"border":"kuy\\cqpt@hr@qz@~s@yaD|iArsAzKuH~`CsvJ|T{Tz`@jXjc@yKnW__@|Ago@bm@gcAoDadAhjAaoApFgjB{i@c|ApGezBlf@wFbf@qe@zAej@tm@aUeBmvBga@mCX{}@dNmQli@jLte@ec@~j@owCzSpM|sAqnApp@zHvTig@fb@lY~fAcr@pbCi|B~Ayx@t^ki@pe@{Tf_@nJhaAodA~uAfTjMyd@`zB~`A~\\po@vtBiiAv~@eFdwDz~D~qBn\\jb@q@rc@g}@|uAsSvVoy@re@nIkNqvCjr@uiAdM_qAaZ_o@rs@acAaH{vHhj@ymBjGw~C_\\msFl\\o_AuGsqB|[asE`zD}vLht@{fAbh@kLrj@m~CfaAigAdw@anDyY}_GddD~v@fNs}BtpJgpEbtAsKtkFgnHxkBgNwj@_iNrwAi_S`u@cpXgr@qaHrFuyDa_@__@vHejIfhBmrQx{CyyCtPzMlr@cdGdH_fEtxCmuKrx@}sKus@maHrdCdClCsxFhl@ax@ygBoiCoqBgcHi`FugTsk@keHi[kUk]gcBd[meAxDq{Emc@ghErg@qtJsc@esBL_uGkeB_qFsLwwCitAulEotIcgJo_BevF_HajBwlBgeCgNqbBeoAoFueAdt@cpAfhCgnCx}Ak`@hy@gnA_a@m}@{{@ubAmAuzCucBy_BixCzDyzG~wAkfBfj@ufBbjA_~O_iBsiDea@wqC}h@gZujBomDcu@{k@kx@eG_`@qyBhe@asCkGumFij@qoEmjCsrEeDczAkq@eaAwdAvZmp@uPqkEacEiXuqBaa@_k@nMsnIqhAyMq\\i]ka@~NgMekBlw@}nAqHegAet@qz@amAwhFz_@mpH_r@wYiDig@j_@{J}Lwx@v|@yx@fYkfDuSue@rGoeCpWwR{Wy{@ib@oPlI_{@oa@cR_UdP}zAgKcJjh@mZ_Esd@xq@uTwH{rAxw@m`@p|Ao`@xAukA~oCgb@iUgf@feC_kAdL}cAbbFmgCt{BsEvfDc[hjAdVfnA}@xsCzhFrkGuoBdsDsm@|eDrb@vlFgXfsBdzBxeEusC~bFcqCh^e_AquDyeDfOqhDehD_m@`LmbRkfLew@bv@}}@nqF`}Ah_J_q@ptFw`CntD}\\txAeEhjE_a@zqBjdCdtJjr@l{@dJzaB|UnFr|@d_DxmC|dBdy@~uCyCnpEd{AznIcDv}Crd@v_BmUp~AvwBzjLqNr|Big@h|@x}@|xB{h@rqKuaAtfCwOjeBzRhaAcNpzFnPx{AoZfk@oa@xDsRxu@a~@t_@kUf}BiWpk@c^DbGpq@gl@{UyWpRuGqWmP~]w\\bJim@w\\mMprAvP|Wqa@tw@uEvqH}j@lxA}u@~j@eYkG}|@|yBa\\l{D`\\b}C}Xvo@`Cx|@qk@zOmUddCa@lyFkVnv@|v@dqC}JtiCbj@lw@{OxdAdh@xsAqEphBvdAxgAfe@pvAuc@~sDtl@|sAsm@nyBzBf`Dix@uKiVxV`IjzDu~@l~B|B`u@w`AdWqNzi@}b@bByx@xpCq_@oVes@rpAsaByS}r@|x@mVqKgZl\\wWeZ{h@le@mXeEmD_j@sh@jd@qy@liFfHdpAad@no@pZjjBqu@|cArLrjAuj@hT`Lju@{ZpRomAtxFx@zcLwi@zr@kcAdPrU`uBuv@`y@hOpfBuP|t@e]aD}a@diDkl@tc@hLhy@reDfcAhmAxqFjz@bd@hWjn@|f@oUvo@zO`FdyB~kArv@zx@gGpdCnpAhy@ii@he@e{At`@rt@j{Aed@zfB__Ez|@t`@pl@eWjjAluAda@{F|Ezg@h_A`\\|d@n|BfYeQlGdVur@p}@bb@hqBrKfQ|g@qQrp@rdBxTdyByk@|x@{I|hA}c@jHsUtqD|`@t`A_j@xv@jh@~{@o}@naBoUvwB`Yp|@kl@xaAlPx{@j_@_SlKtjCj\\|Wwd@daAkM~~Fuh@pOlFpiFwuAdz@}WvqAmrDb\\ek@zb@yS~sDzJ|tDa]d~Dv\\|qDuMj}@wb@rXm]}_@qn@rKaGnbCru@j]~GlgAkp@zOaLphBwq@bl@hBr\\reAyC|Ub^rS`{BmVlfCxTjqAja@hi@bc@lBbWnwBhy@l^_JteAz]fpAxEd~Czd@}A|Ut_Cxo@_PbPnc@wOjcBjVjrAtp@d~@fa@n_DtHhNx^iR`Ova@|c@doFxCwV|X`J|TaX~MxQ~Gmw@lf@kE|e@xcD~q@~{@we@rdArFlc@hs@mX|]~w@~UfkBmz@ln@ri@fXbHmTtSd[ce@lvC`Sx~@kDjjDfv@b_An|@u^pUfhA|l@~f@|FvkBnc@c`@hf@zXjh@{m@h`@f{At]zJ"};
 
 /* Хот, сумын нэрийг аймагт буулгана: «Эрдэнэт» → Орхон, «Сэлэнгэ, Сайхан сум» → Сэлэнгэ */
 const PLACE_ALIAS = { 'Эрдэнэт': 'Орхон', 'Дархан': 'Дархан-Уул' };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const K = 30;   /* 1 градус = 30 нэгж */
+/* Web Mercator [0..1] — хиймэл дагуулын хавтантай давхцана */
+const mercX = (lon) => (lon + 180) / 360;
+const mercY = (lat) => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+function project(lonlat) { return [mercX(lonlat[0]), mercY(lonlat[1])]; }
+function decodePoly(str, f = 1e4, from = [0, 0]) {   /* → [өргөрөг, уртраг]; from — өмнөх цэг */
+  const out = []; let i = 0, la = Math.round(from[0] * f), lo = Math.round(from[1] * f);
+  const next = () => { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < str.length) { la += next(); lo += next(); out.push([la / f, lo / f]); }
+  return out;
+}
 
-/* Өргөрөг ~47°-т уртраг 0.68 дахин богино — босоо тэнхлэгийг сунгаж хэлбэр хадгална */
-function project(lonlat) {
-  return [(lonlat[0] - 87) * K, (52.5 - lonlat[1]) * K * 1.47];
+/* Хоёр аймгийн хоорондох зам: сүлжээнээс хамгийн хурдан замыг (Dijkstra) олно.
+   Сүлжээг 231 хосын жинхэнэ замаас угсарсан тул хос бүр өөрийн замаараа явна. */
+let NET = null;
+function roadNet() {
+  if (NET) return NET;
+  const ll = decodePoly(GEO.net.n), adj = ll.map(() => []), at = {};
+  GEO.net.e.forEach(([u, w, sec], k) => { adj[u].push([w, sec, k]); adj[w].push([u, sec, k]); });
+  GEO.net.a.forEach((name, k) => { at[name] = k; });
+  NET = { ll, xy: ll.map(([la, lo]) => [mercX(lo), mercY(la)]), adj, at, mid: [], paths: {} };
+  return NET;
+}
+function shortestRoad(N, s, t) {
+  const V = N.xy.length, dist = new Float64Array(V).fill(Infinity), prev = new Int32Array(V).fill(-1), via = new Int32Array(V).fill(-1), done = new Uint8Array(V);
+  dist[s] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < V; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || u === t) break;
+    done[u] = 1;
+    for (const [w, sec, k] of N.adj[u]) if (dist[u] + sec < dist[w]) { dist[w] = dist[u] + sec; prev[w] = u; via[w] = k; }
+  }
+  if (dist[t] === Infinity) return null;
+  const hops = [];
+  for (let x = t; x !== s; x = prev[x]) hops.push([prev[x], x, via[x]]);
+  const pts = [N.xy[s]];
+  for (let i = hops.length - 1; i >= 0; i--) {
+    const [u, w, k] = hops[i], e = GEO.net.e[k];
+    if (!N.mid[k]) N.mid[k] = decodePoly(e[3], 1e4, N.ll[e[0]]).map(([la, lo]) => [mercX(lo), mercY(la)]);
+    pts.push(...(e[0] === u ? N.mid[k] : N.mid[k].slice().reverse()), N.xy[w]);
+  }
+  return pts;
+}
+function roadBetween(a, b) {
+  if (!a || !b || a === b || !GEO.net) return null;
+  const N = roadNet();
+  let s = N.at[a], t = N.at[b];
+  if (s === undefined || t === undefined) return null;
+  const flip = s > t;
+  if (flip) [s, t] = [t, s];
+  const key = s + '-' + t;
+  if (!(key in N.paths)) N.paths[key] = shortestRoad(N, s, t);
+  const p = N.paths[key];
+  return p && (flip ? p.slice().reverse() : p.slice());
 }
 
 function toAimag(place) {
@@ -97,30 +130,20 @@ function aimagWeights(routes) {
   return w;
 }
 
+/* Газрын зураг: хил, чиглэл (жинхэнэ замаар), аймгийн цэг ба нэр. Байрлал, томруулалт нь mapView-д */
 function drawMap(svg, routes, onPick) {
   const weights = aimagWeights(routes);
-
-  svg.appendChild(svgEl('polygon', {
-    class: 'map-land',
-    points: OUTLINE.map((ll) => project(ll).join(',')).join(' ')
-  }));
-
-  const lines = svgEl('g', { class: 'map-routes' });
+  if (!mapView) return;
+  const land = svgEl('path', { class: 'map-land' });   /* хиймэл дагуулын горимд CSS-ээр зөвхөн хил */
+  svg.appendChild(land);
+  const group = svgEl('g', { class: 'map-routes' }), lines = [];
   for (const key in routes) {
-    const r = routes[key];
-    const [x1, y1] = project(AIMAG_LONLAT[r.a]);
-    const [x2, y2] = project(AIMAG_LONLAT[r.b]);
-    const count = r.ads.length;
-    /* Эсрэг чиглэлийн нумууд хоёр талд гарна. Үүргүүд ч давхцахгүй. */
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    const bend = r.role === 'driver' ? 16 : 32;
-    const cx = (x1 + x2) / 2 - (y2 - y1) / length * bend;
-    const cy = (y1 + y2) / 2 + (x2 - x1) / length * bend;
+    const r = routes[key], count = r.ads.length, width = Math.min(10, 3 + count * 2);
+    const pts = roadBetween(r.a, r.b) || [project(AIMAG_LONLAT[r.a]), project(AIMAG_LONLAT[r.b])];
+    const casing = svgEl('path', { class: 'map-route-case', fill: 'none', 'stroke-width': width + 3 });
     const line = svgEl('path', {
       class: 'map-route' + (r.role === 'driver' ? '' : ' map-route-request'),
-      d: `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`, fill: 'none',
-      'data-a': r.a, 'data-b': r.b,
-      'stroke-width': Math.min(10, 3 + count * 2)
+      fill: 'none', 'data-a': r.a, 'data-b': r.b, 'stroke-width': width
     });
     const title = svgEl('title', {});
     title.textContent = r.a + ' → ' + r.b + ': ' + (r.role === 'driver' ? 'Жолооч' : 'Тээвэр хайгч') + ', ' + count + ' зар';
@@ -133,104 +156,35 @@ function drawMap(svg, routes, onPick) {
     line.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
     });
-    lines.appendChild(line);
+    group.appendChild(casing);
+    group.appendChild(line);
+    /* Жолооч, тээвэр хайгчийн шугам нэг замаар явбал хоёр тийш нь бага зэрэг зайлуулна */
+    lines.push({ a: r.a, b: r.b, pts, el: line, casing, off: r.role === 'driver' ? 2.5 : -2.5 });
   }
-  svg.appendChild(lines);
+  svg.appendChild(group);
 
-  const dots = svgEl('g', { class: 'map-dots' });
+  const pins = document.getElementById('mapPins'), marks = [];
+  pins.textContent = '';
   for (const name of AIMAGS) {
-    const [x, y] = project(AIMAG_LONLAT[name]);
-    const g = svgEl('g', {
-      class: 'map-aimag' + (weights[name] ? ' has-routes' : ''),
-      'data-aimag': name,
-      tabindex: '0',
-      role: 'button',
-      'aria-label': name + (weights[name] ? ', ' + weights[name] + ' чиглэл' : ', чиглэл алга')
-    });
-    g.appendChild(svgEl('circle', { class: 'map-hit', cx: x, cy: y, r: 30 }));   /* хуруунд том талбай */
-    g.appendChild(svgEl('circle', { class: 'map-dot', cx: x, cy: y, r: weights[name] ? 11 : 7 }));
-    const pos = LABEL_POS[name] || [0, -18, 'middle'];
-    const label = svgEl('text', { class: 'map-label', x: x + pos[0], y: y + pos[1], 'text-anchor': pos[2] });
-    label.textContent = name;
-    g.appendChild(label);
-    g.addEventListener('click', () => onPick(name));
-    g.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(name); }
-    });
-    dots.appendChild(g);
+    if (!AIMAG_LONLAT[name]) continue;
+    const b = el('button', 'map-aimag' + (weights[name] ? ' has-routes' : ''), null);
+    b.type = 'button';
+    b.dataset.aimag = name;
+    b.setAttribute('aria-label', name + (weights[name] ? ', ' + weights[name] + ' чиглэл' : ', чиглэл алга'));
+    b.appendChild(el('span', 'map-dot', null));
+    const label = el('span', 'map-label', name);
+    label.setAttribute('aria-hidden', 'true');
+    b.appendChild(label);
+    b.addEventListener('click', () => onPick(name));
+    pins.appendChild(b);
+    marks.push({ name, el: b, label, p: project(AIMAG_LONLAT[name]), w: weights[name] || 0 });
   }
-  svg.appendChild(dots);
-  placeLabels();
+  mapView.set(land, lines, marks);
 }
 
-/* Нэр давхцахгүй байрлуулах (2026-12-04). Утсанд фонт 26px болдог тул LABEL_POS-ийн тогтмол
-   байрлал хангалтгүй. Нэр бүрд LABEL_POS-ийг эхэлж, дараа нь цэгийн эргэн тойрны 8 байрлалыг
-   туршиж давхцалгүйг сонгоно (сонгосон, чиглэлтэй аймаг түрүүлж байрлана). Багтахгүй бол
-   хамгийн бага давхцалтайг авна — нэрийг нуухгүй. Фонт ачаалсны дараа ба сонголтын дараа дахин. */
-function placeLabels() {
-  const svg = document.getElementById('mapSvg');
-  if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
-  const vb = svg.viewBox.baseVal;
-  const PAD = 4;
-  const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
-    Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-  const items = [];
-  for (const g of svg.querySelectorAll('.map-aimag')) {
-    const dot = g.querySelector('.map-dot');
-    const label = g.querySelector('.map-label');
-    if (!dot || !label) continue;
-    items.push({ g, label, name: g.dataset.aimag, x: +dot.getAttribute('cx'), y: +dot.getAttribute('cy'), r: +dot.getAttribute('r') });
-  }
-  const rank = (it) => (it.g.classList.contains('is-picked') ? 0 : it.g.classList.contains('has-routes') ? 1 : 2);
-  /* Шахуу хэсгийнх (ойр 3 цэгтэй) түрүүлж байрлана — сонголт ихтэй нь дараа нь зай олно */
-  const crowd = (it) => items.filter((o) => o !== it && Math.hypot(o.x - it.x, o.y - it.y) < 110).length;
-  for (const it of items) it.crowd = crowd(it);
-  items.sort((a, b) => rank(a) - rank(b) || b.crowd - a.crowd);
-  const dots = items.map((it) => ({ x: it.x - it.r - 2, y: it.y - it.r - 2, w: 2 * it.r + 4, h: 2 * it.r + 4 }));
-  const placed = [];
-  const put = (it, c) => {
-    it.label.setAttribute('x', it.x + c[0]);
-    it.label.setAttribute('y', it.y + c[1]);
-    it.label.setAttribute('text-anchor', c[2]);
-  };
-  try {
-    for (const it of items) {
-      const fs = parseFloat(getComputedStyle(it.label).fontSize) || 22;
-      const gap = it.r + 6;
-      const cands = [
-        LABEL_POS[it.name] || [0, -(it.r + 8), 'middle'],
-        [0, -(it.r + 8), 'middle'], [0, it.r + fs, 'middle'],
-        [gap, fs * 0.35, 'start'], [-gap, fs * 0.35, 'end'],
-        [gap - 2, -(it.r + 4), 'start'], [-(gap - 2), -(it.r + 4), 'end'],
-        [gap - 2, it.r + fs - 2, 'start'], [-(gap - 2), it.r + fs - 2, 'end'],
-        /* хоёр дахь эгнээ — алс */
-        [0, -(it.r + 8 + fs), 'middle'], [0, it.r + 2 * fs, 'middle'],
-        [fs * 1.6, -(it.r + 8), 'middle'], [-fs * 1.6, -(it.r + 8), 'middle'],
-        [fs * 1.6, it.r + fs, 'middle'], [-fs * 1.6, it.r + fs, 'middle'],
-        [gap, -(it.r + 4 + fs), 'start'], [-gap, -(it.r + 4 + fs), 'end'],
-        [gap, it.r + 2 * fs - 2, 'start'], [-gap, it.r + 2 * fs - 2, 'end']
-      ];
-      let best = null;
-      for (const c of cands) {
-        put(it, c);
-        const b = it.label.getBBox();
-        const box = { x: b.x - PAD, y: b.y - PAD, w: b.width + 2 * PAD, h: b.height + 2 * PAD };
-        let cost = 0;
-        if (box.x < vb.x || box.y < vb.y || box.x + box.w > vb.x + vb.width || box.y + box.h > vb.y + vb.height) cost += 1e6;
-        for (const p of placed) cost += area(box, p);
-        for (const d of dots) cost += area(box, d);
-        /* цэгээсээ холдох торгууль — нэр аль цэгийнх болох нь ойлгомжтой байх */
-        const dx = Math.max(box.x - it.x, 0, it.x - (box.x + box.w)), dy = Math.max(box.y - it.y, 0, it.y - (box.y + box.h));
-        cost += 6 * Math.max(0, Math.hypot(dx, dy) - (it.r + 10));
-        if (!best || cost < best.cost) best = { c, cost, box };
-        if (cost === 0) break;
-      }
-      put(it, best.c);
-      placed.push(best.box);
-    }
-  } catch (e) { /* SVG харагдахгүй (display:none) үед getBBox алдаа өгч болно — хуучин байрлал хэвээр */ }
-}
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLabels);
+/* Нэрийг газрын зураг өөрөө байрлуулна: давхцвал нуугдаж, томруулахад гарна (сонгосон нэр үргэлж) */
+function placeLabels() { if (mapView) mapView.labels(); }
+
 let placeTimer = 0;
 if (typeof window !== 'undefined') {   /* тестийн орчинд (vm) window байхгүй */
   window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeLabels, 200); });
@@ -248,6 +202,7 @@ function renderPicked(name, data, quick, direction, onRoute) {
     line.classList.toggle('is-picked', line.dataset.a === name || line.dataset.b === name);
   }
   placeLabels();   /* сонгосон нэр томордог — дахин байрлуулна */
+  if (mapView) mapView.focus(name, direction, quick);   /* сонгосон аймаг, чиглэл рүү очно */
 
   const sel = document.getElementById('mapAimag');
   if (sel.value !== name) sel.value = name;
@@ -317,9 +272,218 @@ async function loadMapData() {
   }
 }
 
+/* ── Газрын зураг: томруулж, чирж харна. Хиймэл дагуулын хавтан (NASA), удаан сүлжээнд схем ──
+   Нэг хуруу хуудсыг гүйлгэнэ, хоёр хуруу томруулна. Ctrl + дугуй, +/− товч, гарын сум. */
+let mapView = null;
+function createMapView() {
+  const box = document.getElementById('mapAtlas'), svg = document.getElementById('mapSvg'), tl = document.getElementById('mapTiles'), hintEl = document.getElementById('mapHint');
+  if (!box || !svg || !tl) return null;
+  const TS = 256, ZMAX = 9.5, cl = (x, a, b) => Math.min(b, Math.max(a, x));
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const conn = navigator.connection || {};
+  const lite = !!(conn.saveData || /2g$/.test(conn.effectiveType || ''));   /* удаан сүлжээ, өгөгдөл хэмнэх горимд хиймэл дагуулын зураг ачаалахгүй */
+  const TILE = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg';
+  const BOX = [mercX(87.6), mercY(52.2), mercX(119.9), mercY(41.5)], LIM = [mercX(80), mercY(55.5), mercX(127.5), mercY(37.5)];
+  const BORDER = decodePoly(GEO.border).map(([la, lo]) => [mercX(lo), mercY(la)]);
+  const tiles = new Map();
+  let w = 1, h = 1, zMin = 3, v = { x: (BOX[0] + BOX[2]) / 2, y: (BOX[1] + BOX[3]) / 2, z: 4 }, anim = null, raf = 0, dirty = true;
+  let land = null, lines = [], marks = [], focusKey = null, hintT = 0;
+  const Wz = (z) => TS * 2 ** z;
+  const scr = (p) => { const W = Wz(v.z); return [(p[0] - v.x) * W + w / 2, (p[1] - v.y) * W + h / 2]; };
+  if (lite) box.classList.add('is-lite');
+  /* Зам, хил OpenStreetMap-аас (ODbL) — хавтангүй үед ч заавал харуулна; хиймэл дагуулын зураг NASA-гийх */
+  document.getElementById('mapAttr').innerHTML = (lite ? '' : 'Зураг: NASA. ') + 'Зам: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+
+  /* Камер */
+  function clampV(t) {
+    const z = cl(t.z, zMin, ZMAX), W = Wz(z), hw = w / 2 / W, hh = h / 2 / W;
+    return { z, x: LIM[2] - LIM[0] < 2 * hw ? (LIM[0] + LIM[2]) / 2 : cl(t.x, LIM[0] + hw, LIM[2] - hw), y: LIM[3] - LIM[1] < 2 * hh ? (LIM[1] + LIM[3]) / 2 : cl(t.y, LIM[1] + hh, LIM[3] - hh) };
+  }
+  function fit(pts, maxZ) {
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (const [X, Y] of pts) { x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y); }
+    const pad = 44, z = Math.min(maxZ, Math.log2(Math.min((w - 2 * pad) / Math.max(1e-7, (x1 - x0) * TS), (h - 2 * pad) / Math.max(1e-7, (y1 - y0) * TS))));
+    return clampV({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z });
+  }
+  const overview = () => fit([[BOX[0], BOX[1]], [BOX[2], BOX[3]]], 99);
+  function go(t, ms) { t = clampV(t); if (REDUCE || !ms) { anim = null; v = t; } else anim = { a: { ...v }, b: t, t0: performance.now(), ms }; dirty = true; kick(); }
+  function zoomAt(px, py, dz, ms) {
+    const W0 = Wz(v.z), X = v.x + (px - w / 2) / W0, Y = v.y + (py - h / 2) / W0, z = cl(v.z + dz, zMin, ZMAX), W1 = Wz(z);
+    go({ x: X - (px - w / 2) / W1, y: Y - (py - h / 2) / W1, z }, ms);
+  }
+
+  /* Хиймэл дагуулын хавтан: шинэ түвшин ачаалагдтал хуучнаа доор нь үлдээнэ */
+  function place(im) {
+    const z = +im.dataset.z, s = 2 ** (v.z - z), Wt = TS * 2 ** z;
+    im.style.transform = `translate3d(${((im.dataset.x * TS - v.x * Wt) * s + w / 2).toFixed(1)}px,${((im.dataset.y * TS - v.y * Wt) * s + h / 2).toFixed(1)}px,0) scale(${(s * 1.003).toFixed(4)})`;
+  }
+  function renderTiles() {
+    if (lite) return;
+    const tz = Math.round(cl(v.z, 2, 8)), n = 2 ** tz, s = 2 ** (v.z - tz), Wt = TS * n, cx = v.x * Wt, cy = v.y * Wt;
+    const x0 = Math.floor((cx - w / 2 / s) / TS), x1 = Math.floor((cx + w / 2 / s) / TS), y0 = Math.max(0, Math.floor((cy - h / 2 / s) / TS)), y1 = Math.min(n - 1, Math.floor((cy + h / 2 / s) / TS));
+    const want = new Set(); let pend = 0;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const k = tz + '/' + tx + '/' + ty; want.add(k); let im = tiles.get(k);
+      if (!im) {
+        im = new Image(); im.alt = ''; im.decoding = 'async'; im.draggable = false; Object.assign(im.dataset, { z: tz, x: tx, y: ty });
+        im.onload = () => { im.classList.add('is-on'); box.classList.add('has-tiles'); dirty = true; kick(); }; im.onerror = () => { im.dataset.bad = '1'; };
+        im.src = TILE.replace('{z}', tz).replace('{x}', ((tx % n) + n) % n).replace('{y}', ty); tiles.set(k, im); tl.appendChild(im);
+      }
+      if (!im.classList.contains('is-on') && !im.dataset.bad) pend++;
+      im.style.zIndex = 2; place(im);
+    }
+    for (const [k, im] of tiles) if (!want.has(k)) {
+      if (pend && im.classList.contains('is-on') && Math.abs(im.dataset.z - tz) <= 2) { im.style.zIndex = 1; place(im); }
+      else { im.remove(); tiles.delete(k); }
+    }
+  }
+
+  /* Зам: дэлгэцэн дээр 1px-ээс ойр цэгийг алгасаж, үүргийн дагуу хажуу тийш зайлуулна */
+  function screenPts(pts) {
+    const out = []; let lx = 1e9, ly = 1e9;
+    pts.forEach((p, i) => { const [x, y] = scr(p); if (i && i < pts.length - 1 && Math.abs(x - lx) + Math.abs(y - ly) < 1.2) return; out.push([x, y]); lx = x; ly = y; });
+    return out;
+  }
+  function offsetD(sp, off) {
+    let d = '';
+    for (let i = 0; i < sp.length; i++) {
+      const a = sp[Math.max(0, i - 1)], b = sp[Math.min(sp.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      d += (i ? 'L' : 'M') + (sp[i][0] - dy / L * off).toFixed(1) + ' ' + (sp[i][1] + dx / L * off).toFixed(1);
+    }
+    return d;
+  }
+  function renderVec() {
+    if (land) land.setAttribute('d', BORDER.length ? offsetD(screenPts(BORDER), 0) + 'Z' : '');
+    for (const r of lines) { const d = offsetD(screenPts(r.pts), r.off); r.el.setAttribute('d', d); r.casing.setAttribute('d', d); }
+  }
+
+  /* Аймгийн цэг ба нэр: чухлаас нь эхлэн байрлуулна; багтахгүй нэр нуугдана (томруулахад гарна) */
+  function renderMarks() {
+    const pos = marks.map((m) => scr(m.p));
+    marks.forEach((m, i) => { m.el.style.transform = `translate3d(${pos[i][0].toFixed(1)}px,${pos[i][1].toFixed(1)}px,0)`; });
+    const picked = (m) => m.el.classList.contains('is-picked');
+    const capital = (m) => m.name === 'Улаанбаатар';
+    const order = marks.map((m, i) => i).sort((i, j) => (picked(marks[j]) - picked(marks[i])) || (capital(marks[j]) - capital(marks[i])) || (marks[j].w - marks[i].w));
+    const placed = [], dots = pos.map(([x, y]) => [x - 9, y - 9, x + 9, y + 9]);
+    const over = (r, q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1];
+    const blocked = (r) => r[0] < 4 || r[1] < 4 || r[2] > w - 4 || r[3] > h - 4 || placed.some((q) => over(r, q));
+    const covers = (r, own) => dots.reduce((n, q, k) => n + (k !== own && over(r, q) ? 1 : 0), 0);
+    for (const i of order) {
+      const m = marks[i], [x, y] = pos[i], lw = m.lw, lh = m.lh, must = picked(m) || capital(m);
+      let ok = null;
+      if (must || m.w || v.z >= 5.2) {   /* холоос зөвхөн чиглэлтэй аймгийн нэр, ойртоход бүгд */
+        /* баруун, зүүн, дээр, доор, дараа нь дөрвөн булан */
+        const spots = [[x + 13, y - lh / 2], [x - 13 - lw, y - lh / 2], [x - lw / 2, y - 15 - lh], [x - lw / 2, y + 15],
+          [x + 8, y - 8 - lh], [x + 8, y + 8], [x - 8 - lw, y - 8 - lh], [x - 8 - lw, y + 8]].map(([lx, ly]) => [lx, ly, lx + lw, ly + lh]);
+        ok = spots.find((r) => !blocked(r) && !covers(r, i)) || null;
+        if (!ok && must) {   /* сонгосон аймаг ба нийслэлийн нэрийг заавал харуулна: хамгийн цөөн цэг дардаг байрлалд */
+          const free = spots.filter((r) => !blocked(r));
+          ok = free.length ? free.reduce((a, r) => (covers(r, i) < covers(a, i) ? r : a)) : spots[0];
+        }
+      }
+      m.label.classList.toggle('is-hidden', !ok);
+      if (ok) { placed.push(ok); m.label.style.transform = `translate(${Math.round(ok[0] - x)}px,${Math.round(ok[1] - y)}px)`; }
+    }
+  }
+  function measure() { for (const m of marks) { m.lw = m.label.offsetWidth || 80; m.lh = m.label.offsetHeight || 22; } dirty = true; kick(); }
+
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame(now) {
+    raf = 0;
+    if (anim) {
+      const k = Math.min(1, (now - anim.t0) / anim.ms), e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+      v = { x: anim.a.x + (anim.b.x - anim.a.x) * e, y: anim.a.y + (anim.b.y - anim.a.y) * e, z: anim.a.z + (anim.b.z - anim.a.z) * e }; dirty = true;
+      if (k >= 1) anim = null; else kick();
+    }
+    if (dirty) { dirty = false; renderTiles(); renderVec(); renderMarks(); box.dataset.z = v.z.toFixed(2); }
+  }
+  function hint(t) { hintEl.textContent = t; hintEl.classList.add('is-on'); clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove('is-on'), 1600); }
+
+  /* Удирдлага */
+  const ptrs = new Map(); let g = null, moved = 0, tap = { t: 0, x: 0, y: 0 }, hinted = false;
+  const rel = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function gesture() {
+    const p = [...ptrs.values()];
+    g = p.length ? { v: { ...v }, c: p.length > 1 ? [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2] : p[0], d: p.length > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0 } : null;
+  }
+  box.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a, .map-route') || (e.pointerType === 'mouse' && e.button)) return;   /* холбоос, товч өөрөө ажиллана */
+    ptrs.set(e.pointerId, rel(e)); try { box.setPointerCapture(e.pointerId); } catch (x) { /* хуучин хөтөч */ }
+    anim = null; moved = 0; gesture();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId) || !g) return;
+    ptrs.set(e.pointerId, rel(e)); const p = [...ptrs.values()];
+    if (p.length > 1) {
+      const c = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], z = cl(g.v.z + Math.log2(Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / Math.max(1, g.d)), zMin, ZMAX), W0 = Wz(g.v.z), W1 = Wz(z);
+      v = clampV({ x: g.v.x + (g.c[0] - w / 2) / W0 - (c[0] - w / 2) / W1, y: g.v.y + (g.c[1] - h / 2) / W0 - (c[1] - h / 2) / W1, z }); moved = 99;
+    } else {
+      const dx = p[0][0] - g.c[0], dy = p[0][1] - g.c[1], W = Wz(g.v.z); moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+      if (moved > 3) box.classList.add('is-dragging');
+      v = clampV({ x: g.v.x - dx / W, y: g.v.y - dy / W, z: g.v.z });
+    }
+    dirty = true; kick();
+  });
+  function up(e) {
+    if (!ptrs.has(e.pointerId)) return;
+    const was = ptrs.size; ptrs.delete(e.pointerId); box.classList.remove('is-dragging');
+    if (e.type === 'pointercancel' && e.pointerType === 'touch' && was === 1 && !hinted) { hinted = true; hint('Газрын зургийг хоёр хуруугаар хөдөлгөнө'); }
+    if (was === 1 && moved < 6 && e.type === 'pointerup' && e.pointerType !== 'mouse') {
+      const [x, y] = rel(e), now = performance.now();
+      if (now - tap.t < 320 && Math.hypot(x - tap.x, y - tap.y) < 30) { zoomAt(x, y, 1, 300); tap.t = 0; } else tap = { t: now, x, y };
+    }
+    gesture();
+  }
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('dblclick', (e) => { if (e.target.closest('button, a, .map-route')) return; const [x, y] = rel(e); zoomAt(x, y, 1, 300); });
+  box.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey || document.activeElement === box)) { hint('Томруулахдаа Ctrl дарж байгаад гүйлгэнэ'); return; }
+    e.preventDefault(); const [x, y] = rel(e); zoomAt(x, y, -(e.deltaMode ? e.deltaY * 20 : e.deltaY) * 0.0022, 0);
+  }, { passive: false });
+  box.addEventListener('keydown', (e) => {
+    if (e.target !== box) return;
+    const st = 100 / Wz(v.z), k = e.key;
+    if (k === 'ArrowLeft') go({ ...v, x: v.x - st }, 160); else if (k === 'ArrowRight') go({ ...v, x: v.x + st }, 160);
+    else if (k === 'ArrowUp') go({ ...v, y: v.y - st }, 160); else if (k === 'ArrowDown') go({ ...v, y: v.y + st }, 160);
+    else if (k === '+' || k === '=') zoomAt(w / 2, h / 2, 1, 250); else if (k === '-' || k === '_') zoomAt(w / 2, h / 2, -1, 250);
+    else return;
+    e.preventDefault();
+  });
+  document.getElementById('mapZoomIn').addEventListener('click', () => zoomAt(w / 2, h / 2, 1, 280));
+  document.getElementById('mapZoomOut').addEventListener('click', () => zoomAt(w / 2, h / 2, -1, 280));
+  document.getElementById('mapZoomAll').addEventListener('click', () => go(overview(), 500));
+
+  function resize() {
+    w = box.clientWidth || 1; h = box.clientHeight || 1;
+    zMin = Math.max(1.5, Math.log2(Math.min((w - 88) / ((BOX[2] - BOX[0]) * TS), (h - 88) / ((BOX[3] - BOX[1]) * TS))) - 0.4);
+    v = clampV(v); measure();
+  }
+  window.addEventListener('resize', resize);
+  if (document.fonts) document.fonts.ready.then(measure);
+  resize(); v = overview();
+
+  return {
+    lite,
+    set(l, ls, ms) { land = l; lines = ls; marks = ms; measure(); },
+    labels() { dirty = true; kick(); },
+    /* Аймаг, чиглэл сонгоход тэр рүү очно (хэрэглэгчийн үйлдлийн хариу). Анх ачаалахад хөдөлгөөнгүй */
+    focus(name, direction, quick) {
+      const key = direction ? direction.from + '>' + direction.to : quick ? 'quick' : name || '';
+      if (key === focusKey) { dirty = true; kick(); return; }
+      const first = focusKey === null; focusKey = key;
+      let pts = null;
+      if (direction) { const a = toAimag(direction.from), b = toAimag(direction.to); pts = (a && b && roadBetween(a, b)) || [a, b].filter((n) => n && AIMAG_LONLAT[n]).map((n) => project(AIMAG_LONLAT[n])); }
+      else if (quick) pts = roadBetween('Улаанбаатар', 'Дархан-Уул');
+      else if (name && AIMAG_LONLAT[name]) { const mine = lines.filter((r) => r.a === name || r.b === name); pts = mine.length ? mine.flatMap((r) => r.pts) : [project(AIMAG_LONLAT[name])]; }
+      go(pts && pts.length ? fit(pts, pts.length === 1 ? 6.4 : 8) : overview(), first ? 0 : 650);
+    }
+  };
+}
+
 function initMap() {
   const svg = document.getElementById('mapSvg');
   if (!svg) return;
+  mapView = createMapView();
 
   const box = document.getElementById('mapPicked');
   const notice = document.getElementById('mapStatus');

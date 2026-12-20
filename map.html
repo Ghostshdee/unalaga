@@ -150,8 +150,19 @@
       </header>
 
       <div class="map-wrap">
-        <svg class="map-svg" id="mapSvg" viewBox="0 0 1000 520" role="group" aria-label="Монголын аймгууд, жолоочийн чиглэлийн схем"></svg>
-        <p class="map-note"><span id="mapCount"></span><br>Схем — байршил ойролцоо</p>
+        <div class="map-atlas" id="mapAtlas" tabindex="0" role="group" aria-label="Монголын аймгууд, жолоочийн чиглэл. Томруулах: хоёр хуруу, Ctrl ба хулганы дугуй, эсвэл нэмэх, хасах товч">
+          <div class="map-tiles" id="mapTiles"></div>
+          <svg class="map-svg" id="mapSvg"></svg>
+          <div class="map-pins" id="mapPins"></div>
+          <div class="map-zoom">
+            <button type="button" id="mapZoomIn" aria-label="Томруулах">+</button>
+            <button type="button" id="mapZoomOut" aria-label="Жижигрүүлэх">−</button>
+            <button type="button" id="mapZoomAll" aria-label="Монголыг бүтнээр харах"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+          </div>
+          <p class="map-hint" id="mapHint" aria-hidden="true"></p>
+          <p class="map-attr" id="mapAttr"></p>
+        </div>
+        <p class="map-note"><span id="mapCount"></span><br>Чиглэлийг аймгийн төвүүдийн хооронд жинхэнэ замаар зурав. Томруулахад аймгийн нэр гарна.</p>
       </div>
 
       <div class="map-pick">
