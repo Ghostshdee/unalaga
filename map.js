@@ -162,8 +162,11 @@ function drawMap(svg, routes, onPick) {
     lines.push({ a: r.a, b: r.b, pts, el: line, casing, off: r.role === 'driver' ? 2.5 : -2.5 });
   }
   svg.appendChild(group);
+  const top = svgEl('g', { class: 'map-top', 'aria-hidden': 'true' });   /* сонгосон чиглэл — mapView.raise */
+  svg.appendChild(top);
 
   const pins = document.getElementById('mapPins'), marks = [];
+  const held = pins.contains(document.activeElement) ? document.activeElement.dataset.aimag : '';
   pins.textContent = '';
   for (const name of AIMAGS) {
     if (!AIMAG_LONLAT[name]) continue;
@@ -177,9 +180,10 @@ function drawMap(svg, routes, onPick) {
     b.appendChild(label);
     b.addEventListener('click', () => onPick(name));
     pins.appendChild(b);
+    if (name === held) b.focus({ preventScroll: true });   /* зар ачаалж дуусахад гарын фокус алдагдахгүй */
     marks.push({ name, el: b, label, p: project(AIMAG_LONLAT[name]), w: weights[name] || 0 });
   }
-  mapView.set(land, lines, marks);
+  mapView.set(land, lines, marks, top);
 }
 
 /* Нэрийг газрын зураг өөрөө байрлуулна: давхцвал нуугдаж, томруулахад гарна (сонгосон нэр үргэлж) */
@@ -190,35 +194,50 @@ if (typeof window !== 'undefined') {   /* тестийн орчинд (vm) windo
   window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeLabels, 200); });
 }
 
-/* Сонгосон аймгийн бодит зарыг чиг, үүрэгтэй нь жагсаана. */
-function renderPicked(name, data, quick, direction, onRoute) {
+/* Сонголт: { from, to, quick }. from, to — аймаг, эсвэл зарт бичсэн газрын нэр; quick — УБ ⇄ Дархан.
+   Хоёулаа бол яг тэр чиглэл; ганц аймаг бол тийш, тэндээс явах бүгд; ганц очих газар бол тийш явах нь. */
+const QUICK = ['Улаанбаатар', 'Дархан-Уул'];
+function pickMatches(ad, pick) {
+  if (pick.quick) return ad.a !== ad.b && QUICK.includes(ad.a) && QUICK.includes(ad.b);
+  if (pick.from && pick.to) return routeMatches(ad, pick.from, pick.to);
+  if (pick.to) return (ad.b || ad.to) === (toAimag(pick.to) || pick.to);
+  return !pick.from || ad.a === pick.from || ad.b === pick.from;
+}
+
+/* Сонгосон аймаг, чиглэлийг зураг дээр тодруулна. Зургийг дахин зурахгүй — гарын фокус байрандаа үлдэнэ */
+function markPicked(pick) {
+  const ends = pick.quick ? QUICK : [toAimag(pick.from), toAimag(pick.to)], any = pick.quick || pick.from || pick.to;
+  const mark = (node, on) => { node.classList.toggle('is-picked', on); node.setAttribute('aria-pressed', String(on)); };
+  for (const g of document.querySelectorAll('.map-aimag')) mark(g, ends.includes(g.dataset.aimag));
+  for (const line of document.querySelectorAll('.map-route')) mark(line, !!any && pickMatches(line.dataset, pick));
+  placeLabels();   /* сонгосон нэр томордог — дахин байрлуулна */
+  if (mapView) { mapView.raise(); mapView.focus(pick); }   /* сонгосон чиглэлийг дээр нь гаргаж, тийш очно */
+}
+
+/* Сонголтод таарах бодит зарыг чиг, үүрэгтэй нь жагсаана. */
+function renderPicked(pick, data, onRoute, onReset) {
   const box = document.getElementById('mapPicked');
   box.textContent = '';
 
-  for (const g of document.querySelectorAll('.map-aimag')) {
-    g.classList.toggle('is-picked', g.dataset.aimag === name);
-  }
-  for (const line of document.querySelectorAll('.map-route')) {
-    line.classList.toggle('is-picked', line.dataset.a === name || line.dataset.b === name);
-  }
-  placeLabels();   /* сонгосон нэр томордог — дахин байрлуулна */
-  if (mapView) mapView.focus(name, direction, quick);   /* сонгосон аймаг, чиглэл рүү очно */
-
-  const sel = document.getElementById('mapAimag');
-  if (sel.value !== name) sel.value = name;
-  document.getElementById('mapTo').value = direction ? toAimag(direction.to) || '' : '';
-
-  const mine = data.ads.filter((ad) => direction
-    ? routeMatches(ad, direction.from, direction.to)
-    : quick
-    ? ((ad.a === 'Улаанбаатар' && ad.b === 'Дархан-Уул') || (ad.b === 'Улаанбаатар' && ad.a === 'Дархан-Уул'))
-    : (!name || ad.a === name || ad.b === name));
+  const mine = data.ads.filter((ad) => pickMatches(ad, pick));
   document.getElementById('mapCount').textContent = 'Сүүлийн 100 зараас: ' + mine.length + ' зар';
-  box.appendChild(el('h2', 'profile-h2', direction ? direction.from + ' → ' + direction.to : quick ? 'УБ ⇄ Дархан' : name || 'Бүх чиглэл'));
+  box.appendChild(el('h2', 'profile-h2', pick.quick ? 'УБ ⇄ Дархан'
+    : pick.from && pick.to ? pick.from + ' → ' + pick.to
+    : pick.to ? 'Очих аймаг: ' + pick.to : pick.from || 'Бүх чиглэл'));
 
-  const add = el('a', 'btn btn-primary', 'Энэ чиглэлд зар оруулах');
-  add.href = orderRouteUrl(direction ? direction.from : name, direction ? direction.to : '');
-  box.appendChild(add);
+  /* Маягт сонгосон чиглэлээрээ бөглөгдөж нээгдэнэ. УБ ⇄ Дархан-д хоёр тийшээ тус тусын товч */
+  const adds = el('div', 'map-add', null);
+  const add = (text, cls, from, to) => { const a = el('a', 'btn ' + cls, text); a.href = orderRouteUrl(from, to); adds.appendChild(a); };
+  if (pick.quick) {
+    add('УБ → Дархан зар оруулах', 'btn-primary', QUICK[0], QUICK[1]);
+    add('Дархан → УБ зар оруулах', 'btn-ghost', QUICK[1], QUICK[0]);
+  } else add('Энэ чиглэлд зар оруулах', 'btn-primary', pick.from, pick.to);
+  if (pick.from || pick.to) {   /* хоёр цэс тус тусдаа тул нэг даралтаар бүх зар руу буцна */
+    const all = el('button', 'btn btn-ghost', 'Бүх чиглэл');
+    all.type = 'button'; all.addEventListener('click', onReset);
+    adds.appendChild(all);
+  }
+  box.appendChild(adds);
 
   if (!mine.length) {
     box.appendChild(el('p', 'profile-empty', 'Энэ чиглэлд одоогоор зар алга. Та зар оруулбал жолооч, зорчигч харах болно.'));
@@ -231,7 +250,7 @@ function renderPicked(name, data, quick, direction, onRoute) {
     li.dataset.adId = r.id;
     const choose = el('button', 'btn btn-ghost map-route-choice', r.from + ' → ' + r.to);
     choose.type = 'button';
-    choose.addEventListener('click', () => onRoute(r.from, r.to));
+    choose.addEventListener('click', () => onRoute(r));
     li.appendChild(choose);
     li.appendChild(el('span', r.role === 'driver' ? 'badge badge-passenger' : 'badge badge-request',
       r.role === 'driver' ? 'Жолооч' : 'Тээвэр хайгч'));
@@ -254,7 +273,8 @@ function orderRouteUrl(from, to) {
   const params = new URLSearchParams();
   if (from) params.set('from', from);
   if (to) params.set('to', to);
-  return 'index.html' + (params.size ? '?' + params : '') + '#order';
+  const query = params.toString();   /* params.size хуучин утсанд байхгүй */
+  return 'index.html' + (query ? '?' + query : '') + '#order';
 }
 
 /* Өгөгдөл авах хэсэг SVG-ээс хамаарахгүй. */
@@ -280,19 +300,32 @@ function createMapView() {
   if (!box || !svg || !tl) return null;
   const TS = 256, ZMAX = 9.5, cl = (x, a, b) => Math.min(b, Math.max(a, x));
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const conn = navigator.connection || {};
-  const lite = !!(conn.saveData || /2g$/.test(conn.effectiveType || ''));   /* удаан сүлжээ, өгөгдөл хэмнэх горимд хиймэл дагуулын зураг ачаалахгүй */
+  /* Зөвхөн зам (хиймэл дагуулын зураг татахгүй): хэрэглэгчийн сонголт, сонгоогүй бол удаан сүлжээ, дата хэмнэх утсанд өөрөө асна */
+  const conn = navigator.connection || {}, LITE_KEY = 'unalaga_map_lite', liteBox = document.getElementById('mapLite');
+  let lite = !!(conn.saveData || /2g$/.test(conn.effectiveType || ''));
+  try { const own = localStorage.getItem(LITE_KEY); if (own) lite = own === '1'; } catch (e) { /* хадгалалт хаалттай */ }
   const TILE = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg';
   const BOX = [mercX(87.6), mercY(52.2), mercX(119.9), mercY(41.5)], LIM = [mercX(80), mercY(55.5), mercX(127.5), mercY(37.5)];
   const BORDER = decodePoly(GEO.border).map(([la, lo]) => [mercX(lo), mercY(la)]);
   const tiles = new Map();
   let w = 1, h = 1, zMin = 3, v = { x: (BOX[0] + BOX[2]) / 2, y: (BOX[1] + BOX[3]) / 2, z: 4 }, anim = null, raf = 0, dirty = true;
-  let land = null, lines = [], marks = [], focusKey = null, hintT = 0;
+  let land = null, lines = [], marks = [], top = null, focusKey = '', hintT = 0;   /* focusKey '' — Монгол бүтнээрээ */
   const Wz = (z) => TS * 2 ** z;
   const scr = (p) => { const W = Wz(v.z); return [(p[0] - v.x) * W + w / 2, (p[1] - v.y) * W + h / 2]; };
-  if (lite) box.classList.add('is-lite');
-  /* Зам, хил OpenStreetMap-аас (ODbL) — хавтангүй үед ч заавал харуулна; хиймэл дагуулын зураг NASA-гийх */
-  document.getElementById('mapAttr').innerHTML = (lite ? '' : 'Зураг: NASA. ') + 'Зам: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+  function setLite(on) {
+    lite = on; liteBox.checked = on; box.classList.toggle('is-lite', on);
+    /* Зам, хил OpenStreetMap-аас (ODbL) — хавтангүй үед ч заавал харуулна; хиймэл дагуулын зураг NASA-гийх */
+    document.getElementById('mapAttr').innerHTML = (on ? '' : 'Зураг: NASA. ') + 'Зам: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+    if (on) {   /* татаж байгаа зургийг ч зогсооно */
+      for (const im of tiles.values()) { im.onload = im.onerror = null; im.removeAttribute('src'); im.remove(); }
+      tiles.clear(); box.classList.remove('has-tiles');
+    }
+    dirty = true; kick();
+  }
+  liteBox.addEventListener('change', () => {
+    setLite(liteBox.checked);
+    try { localStorage.setItem(LITE_KEY, liteBox.checked ? '1' : '0'); } catch (e) { /* хадгалалт хаалттай — энэ удаад л үйлчилнэ */ }
+  });
 
   /* Камер */
   function clampV(t) {
@@ -354,7 +387,7 @@ function createMapView() {
   }
   function renderVec() {
     if (land) land.setAttribute('d', BORDER.length ? offsetD(screenPts(BORDER), 0) + 'Z' : '');
-    for (const r of lines) { const d = offsetD(screenPts(r.pts), r.off); r.el.setAttribute('d', d); r.casing.setAttribute('d', d); }
+    for (const r of lines) { const d = offsetD(screenPts(r.pts), r.off); r.el.setAttribute('d', d); r.casing.setAttribute('d', d); if (r.over) for (const o of r.over) o.setAttribute('d', d); }
   }
 
   /* Аймгийн цэг ба нэр: чухлаас нь эхлэн байрлуулна; багтахгүй нэр нуугдана (томруулахад гарна) */
@@ -460,22 +493,32 @@ function createMapView() {
   }
   window.addEventListener('resize', resize);
   if (document.fonts) document.fonts.ready.then(measure);
-  resize(); v = overview();
+  resize(); v = overview(); setLite(lite);
 
   return {
-    lite,
-    set(l, ls, ms) { land = l; lines = ls; marks = ms; measure(); },
-    labels() { dirty = true; kick(); },
+    set(l, ls, ms, t) { land = l; lines = ls; marks = ms; top = t; if (focusKey) focusKey = null; measure(); },   /* шинэ зар ирэхэд сонгосон чиглэл рүүгээ дахин тааруулна */
+    labels: measure,
+    /* Нэг замаар явдаг бусад чиглэл сонгосныг дардаг тул дээр нь давхар зурна. Шугамыг өөрийг нь зөөхгүй — Tab-ын дараалал, фокус хэвээр */
+    raise() {
+      top.textContent = '';
+      for (const r of lines) {
+        r.over = null;
+        if (!r.el.classList.contains('is-picked')) continue;
+        r.over = [['map-route-case', r.casing], ['map-route-over' + (r.el.classList.contains('map-route-request') ? ' is-request' : ''), r.el]]
+          .map(([cls, from]) => top.appendChild(svgEl('path', { class: cls, fill: 'none', 'stroke-width': from.getAttribute('stroke-width') })));
+      }
+    },
     /* Аймаг, чиглэл сонгоход тэр рүү очно (хэрэглэгчийн үйлдлийн хариу). Анх ачаалахад хөдөлгөөнгүй */
-    focus(name, direction, quick) {
-      const key = direction ? direction.from + '>' + direction.to : quick ? 'quick' : name || '';
+    focus(pick) {
+      const key = pick.quick ? 'quick' : pick.from || pick.to ? pick.from + '>' + pick.to : '';
       if (key === focusKey) { dirty = true; kick(); return; }
-      const first = focusKey === null; focusKey = key;
-      let pts = null;
-      if (direction) { const a = toAimag(direction.from), b = toAimag(direction.to); pts = (a && b && roadBetween(a, b)) || [a, b].filter((n) => n && AIMAG_LONLAT[n]).map((n) => project(AIMAG_LONLAT[n])); }
-      else if (quick) pts = roadBetween('Улаанбаатар', 'Дархан-Уул');
-      else if (name && AIMAG_LONLAT[name]) { const mine = lines.filter((r) => r.a === name || r.b === name); pts = mine.length ? mine.flatMap((r) => r.pts) : [project(AIMAG_LONLAT[name])]; }
-      go(pts && pts.length ? fit(pts, pts.length === 1 ? 6.4 : 8) : overview(), first ? 0 : 650);
+      focusKey = key;
+      const a = toAimag(pick.from), b = toAimag(pick.to), at = (n) => (n ? [project(AIMAG_LONLAT[n])] : []);
+      let pts = [];
+      if (pick.quick) pts = roadBetween(...QUICK) || [];
+      else if (pick.from && pick.to) pts = roadBetween(a, b) || [...at(a), ...at(b)];
+      else if (key) { const mine = lines.filter((r) => pickMatches(r, pick)); pts = mine.length ? mine.flatMap((r) => r.pts) : at(a || b); }
+      go(pts.length ? fit(pts, pts.length === 1 ? 6.4 : 8) : overview(), 650);
     }
   };
 }
@@ -488,9 +531,21 @@ function initMap() {
   const box = document.getElementById('mapPicked');
   const notice = document.getElementById('mapStatus');
   const count = document.getElementById('mapCount');
-  let data, quick = false, direction = null;
-  const pick = (name, to) => { quick = false; direction = to ? { from: name, to } : null; sel.value = name; render(); };
-  const pickRoute = (from, to) => { direction = { from, to }; quick = false; render(); };
+  let data, pick = { from: '', to: '', quick: false };
+  function choose(next) {
+    pick = { from: '', to: '', quick: false, ...next };
+    sel.value = toAimag(pick.from) || ''; destination.value = toAimag(pick.to) || '';
+    render();
+  }
+  /* Зураг дээр дарсан аймаг: зөвхөн очих газраа сонгочихсон бол гарах аймаг нь болно, бусад үед шинээр эхэлнэ */
+  const pickOnMap = (from, to) => choose({ from, to: to || (!pick.from && toAimag(pick.to) !== from ? pick.to : '') });
+  const reset = () => { choose({}); sel.focus({ preventScroll: true }); };
+  const pickAd = (ad) => {
+    choose({ from: ad.from, to: ad.to });
+    /* Жагсаалт шинээр үүсдэг тул гарын фокусыг дарсан зар дээр нь буцаана */
+    const item = [...box.querySelectorAll('.map-item')].find((li) => li.dataset.adId === ad.id);
+    if (item) item.querySelector('.map-route-choice').focus();
+  };
 
   /* Жижиг дэлгэцэнд цэгт хуруу тааруулахад хэцүү — жагсаалтаас ч сонгоно */
   const sel = document.getElementById('mapAimag');
@@ -503,16 +558,15 @@ function initMap() {
     end.value = name;
     destination.appendChild(end);
   }
-  sel.addEventListener('change', () => pick(sel.value));
-  destination.addEventListener('change', () => {
-    if (sel.value && destination.value) pickRoute(sel.value, destination.value);
-    else pick(sel.value);
-  });
-  document.getElementById('mapQuick').addEventListener('click', () => { direction = null; quick = !quick; sel.value = ''; render(); });
+  /* Аль нэгийг нь эхэлж сонгоно. Нэг аймгийг хоёуланд сонговол нөгөөг нь чөлөөлнө */
+  const fromLists = (last, other) => { if (last.value && last.value === other.value) other.value = ''; choose({ from: sel.value, to: destination.value }); };
+  sel.addEventListener('change', () => fromLists(sel, destination));
+  destination.addEventListener('change', () => fromLists(destination, sel));
+  document.getElementById('mapQuick').addEventListener('click', () => choose({ quick: !pick.quick }));
+  function draw() { svg.textContent = ''; drawMap(svg, data.routes, pickOnMap); }   /* зөвхөн зар шинэчлэгдэхэд */
   function render() {
-    svg.textContent = '';
-    drawMap(svg, data.routes, pick);
-    document.getElementById('mapQuick').setAttribute('aria-pressed', String(quick));
+    markPicked(pick);
+    document.getElementById('mapQuick').setAttribute('aria-pressed', String(pick.quick));
     box.textContent = ''; notice.textContent = '';
     box.setAttribute('aria-busy', String(data.state === 'loading'));
     if (data.state === 'loading') {
@@ -532,11 +586,11 @@ function initMap() {
       notice.appendChild(retry);
     } else if (!data.saved) notice.textContent = 'Энэ хөтөчид хуулбар хадгалж чадсангүй. Холболт тасарвал мэдээллийг дахин татах шаардлагатай.';
     if (data.state === 'error') { count.textContent = 'Зарын тоо тодорхойгүй'; return; }
-    renderPicked(sel.value, data, quick, direction, pickRoute);
+    renderPicked(pick, data, pickAd, reset);
   }
   async function load() {
-    data = { ...collectRoutes([]), state: 'loading' }; render();
-    data = await loadMapData(); render();
+    data = { ...collectRoutes([]), state: 'loading' }; draw(); render();
+    data = await loadMapData(); draw(); render();
   }
   load();
 }

@@ -141,8 +141,8 @@
     </aside>
 
     <!-- ═══════════════ MAIN — Чиглэлийн схем ═══════════════
-         map.js зурна. Бодит газрын зураг БИШ — аймгийн төв + жолоочийн чиглэл.
-         Одоохондоо бодит зарын чиглэлийг SVG схемд харуулна. -->
+         map.js зурна: хиймэл дагуулын зураг (NASA) эсвэл зөвхөн зам (OpenStreetMap),
+         дээр нь бодит зарын чиглэл. Дэлгэрэнгүй — BUILD.md §13. -->
     <main class="main">
       <header class="page-head">
         <h1 class="section-title">Чиглэлийн зураг</h1>
@@ -162,13 +162,17 @@
           <p class="map-hint" id="mapHint" aria-hidden="true"></p>
           <p class="map-attr" id="mapAttr"></p>
         </div>
-        <p class="map-note"><span id="mapCount"></span><br>Чиглэлийг аймгийн төвүүдийн хооронд жинхэнэ замаар зурав. Томруулахад аймгийн нэр гарна.</p>
+        <label class="check map-lite">
+          <input type="checkbox" id="mapLite" autocomplete="off">
+          <span>Зөвхөн зам харуулах — дата хэмнэнэ</span>
+        </label>
+        <p class="map-note"><span id="mapCount" role="status"></span><br>Чиглэлийг аймгийн төвүүдийн хооронд жинхэнэ замаар зурав. Томруулахад аймгийн нэр гарна.</p>
       </div>
 
       <div class="map-pick">
         <label class="fld-sub" for="mapAimag">Аймаг сонгох</label>
         <select class="inp" id="mapAimag">
-          <option value="">Бүх чиглэл</option>
+          <option value="">Бүх аймаг</option>
         </select>
         <label class="fld-sub" for="mapTo">Очих аймаг (заавал биш)</label>
         <select class="inp" id="mapTo">
@@ -181,7 +185,7 @@
         <p>Тасралтгүй зураас: жолооч. Тасархай зураас: тээвэр хайгч.</p>
         <div id="mapStatus" role="status"></div>
       </div>
-      <section class="profile-section map-picked" id="mapPicked" aria-live="polite"></section>
+      <section class="profile-section map-picked" id="mapPicked"></section>
     </main>
   </div>
 
