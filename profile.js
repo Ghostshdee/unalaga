@@ -48,13 +48,21 @@ function renderInfoView(card, p) {
 }
 
 /* Нэг шошготой талбар */
-function field(labelText, input, hint) {
+function field(labelText, input, withError) {
   const cell = el('div', 'fld-cell');
   const label = el('label', 'fld-sub', labelText);
   label.htmlFor = input.id;
   cell.appendChild(label);
   cell.appendChild(input);
-  if (hint) cell.appendChild(el('p', 'fld-err', hint));
+  if (withError) {
+    const error = el('p', 'fld-err');
+    error.id = input.id + 'Err';
+    error.dataset.errFor = input.id;
+    error.hidden = true;
+    input.setAttribute('aria-describedby', error.id);
+    input.addEventListener('input', () => setFieldError(input, input.id, ''));
+    cell.appendChild(error);
+  }
   return cell;
 }
 
@@ -80,14 +88,10 @@ function renderInfoForm(card, p) {
   form.appendChild(field('Нэр', input('meName', 'text', p.name, { autocomplete: 'name', maxlength: '40' })));
 
   const phone = input('mePhone', 'tel', p.phone ? formatPhone(p.phone) : '', {
-    autocomplete: 'tel', inputmode: 'numeric', placeholder: '0000-0000', maxlength: '9'
+    autocomplete: 'tel', inputmode: 'tel', placeholder: '0000-0000'
   });
-  const phoneCell = field('Утас', phone);
-  const phoneErr = el('p', 'fld-err', '8 оронтой дугаар оруулна уу');
-  phoneErr.id = 'mePhoneErr';
-  phoneErr.hidden = true;
-  phoneCell.appendChild(phoneErr);
-  form.appendChild(phoneCell);
+  phone.addEventListener('blur', formatPhoneOnBlur);
+  form.appendChild(field('Утас', phone, true));
 
   /* Жолооч / Захиалагч — нүүр хуудасны шүүлтүүрийн сегменттэй ижил */
   const roleBox = el('fieldset', 'fld');
@@ -121,7 +125,8 @@ function renderInfoForm(card, p) {
   }
   const row = el('div', 'fld-row');
   row.appendChild(field('Төрөл', type));
-  row.appendChild(field('Суудал', input('meCarSeats', 'number', car.seats || 4, { min: '1', max: '50', inputmode: 'numeric' })));
+  const seats = input('meCarSeats', 'number', car.seats || 4, { min: '1', max: '50', inputmode: 'numeric' });
+  row.appendChild(field('Суудал', seats, true));
   carBox.appendChild(row);
   const box = el('label', 'check');
   const cb = el('input');
@@ -147,19 +152,21 @@ function renderInfoForm(card, p) {
   actions.appendChild(save);
   form.appendChild(actions);
 
-  phone.addEventListener('input', () => { phone.classList.remove('is-bad'); phoneErr.hidden = true; });
-
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const digits = cleanPhone(phone.value);
-    if (digits && digits.length !== 8) {
-      phone.classList.add('is-bad');
-      phone.setAttribute('aria-invalid', 'true');
-      phoneErr.hidden = false;
+    if (phone.value.trim() && !digits) {
+      setFieldError(phone, phone.id, '8 оронтой дугаар оруулна уу');
       phone.focus();
       return;
     }
     const role = form.querySelector('input[name="meRole"]:checked').value;
+    const seatError = role === 'driver' && numberError(seats);
+    if (seatError) {
+      setFieldError(seats, seats.id, seatError);
+      seats.focus();
+      return;
+    }
     const next = {
       name: document.getElementById('meName').value.trim(),
       phone: digits,
@@ -167,7 +174,7 @@ function renderInfoForm(card, p) {
       car: role === 'driver' ? {
         name: document.getElementById('meCarName').value.trim(),
         type: type.value,
-        seats: Math.min(50, Math.max(1, Number(document.getElementById('meCarSeats').value) || 1)),
+        seats: Number(seats.value),
         livestockBox: cb.checked
       } : null
     };

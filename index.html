@@ -229,7 +229,7 @@
         </ol>
       </section>
 
-      <h2 class="section-title">Сүүлийн зарууд</h2>
+      <h2 class="section-title" id="feedTitle">Сүүлийн зарууд</h2>
 
       <!-- Шүүлтүүр — хэн нийтэлсэн, ямар тээвэр. app.js картын badge-аас уншина. -->
       <div class="feed-tools">
@@ -777,7 +777,7 @@
             </div>
             <div class="fld-cell" data-new-only>
               <label class="fld-sub" for="fPhone">Утас</label>
-              <input class="inp" id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="9" placeholder="0000-0000">
+              <input class="inp" id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0000-0000">
               <p class="fld-err" data-err-for="phone" hidden></p>
             </div>
           </div>
@@ -791,6 +791,7 @@
           </label>
           <p class="fld-note">Утас нь «Дугаар харах» дарсан хүнд л харагдана. <a href="privacy.html" target="_blank" rel="noopener">Нууцлалын тайлбар</a></p>
           <p class="fld-note">Зараа засах, устгах эрх зөвхөн энэ хөтөч дээр хадгалагдана. Хөтчийн мэдээлэл цэвэрлэвэл алдагдана.</p>
+          <p class="fld-note fld-warn" id="storageWarning" role="alert" hidden>Энэ утсанд мэдээлэл хадгалагдахгүй байна. Нийтэлбэл зараа дараа нь засах, устгах боломжгүй.</p>
         </div>
 
         <!-- Honeypot: хүнд харагдахгүй. Бөглөгдсөн бол bot — сервер зарыг нууж хадгална -->

@@ -125,6 +125,22 @@ function fillAimagSelects() {
   }
 }
 
+/* Зургаас ирэх болон засах зарын нэр аймгийн жагсаалтад байхгүй байж болно. */
+function selectPlace(select, value) {
+  const name = (value || '').trim();
+  if (name && !Array.from(select.options).some(option => option.value === name)) {
+    const option = el('option', null, name);
+    option.value = name;
+    select.appendChild(option);
+  }
+  select.value = name;
+}
+
+function formatPhoneOnBlur(e) {
+  const formatted = formatPhone(e.target.value);
+  if (formatted) e.target.value = formatted;
+}
+
 /* Жолооч / захиалагч, тээврийн төрлөөр формыг тааруулна:
    - [data-driver-only] (үнэ, машины зураг) — жолоочид л
    - [data-kind="…"] — сонгосон төрөлд л (хүн: суудал, мал: бичвэр, бараа: кг, гэр: 2 чагт)
@@ -161,12 +177,31 @@ function setFieldError(input, key, message) {
     if (box) {
       box.textContent = message;
       box.hidden = false;
+      /* Дэлгэц уншигч алдааг талбартай нь хамт уншина */
+      if (!box.id) box.id = 'err-' + key;
+      input.setAttribute('aria-describedby', box.id);
     }
   } else {
     input.classList.remove('is-bad');
     input.removeAttribute('aria-invalid');
-    if (box) box.hidden = true;
+    if (box) {
+      box.textContent = '';
+      box.hidden = true;
+    }
   }
+}
+
+/* Үнэ мянгатаар нэмэгддэг ч гараар дурын бүхэл төгрөг бичиж болно. */
+function numberError(input, required = true) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const step = input.name === 'price' ? 1 : Number(input.step || 1);
+  const group = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
+  const message = 'Бүхэл тоо бичнэ үү (' + group(min) + '–' + group(max) + ')';
+  if (input.validity && input.validity.badInput) return message;
+  if (!input.value.trim()) return required ? ERR_EMPTY : '';
+  const n = Number(input.value);
+  return Number.isInteger(n) && n >= min && n <= max && (n - min) % step === 0 ? '' : message;
 }
 
 /* Бүх талбарыг шалгана. Алдаатай бол эхний алдаатай талбар руу фокус аваачна.
@@ -182,6 +217,7 @@ function validateForm() {
   const livestock = document.getElementById('fLivestock');
   const cargoKg = document.getElementById('fCargoKg');
   const cargoWhat = document.getElementById('fCargoWhat');
+  const price = document.getElementById('fPrice');
   const name = document.getElementById('fName');
   const phone = document.getElementById('fPhone');
   const kindInput = document.querySelector('input[name="kind"]:checked');
@@ -190,13 +226,8 @@ function validateForm() {
   const isDriver = !roleInput || roleInput.value === 'driver';
 
   /* Өмнөх тэмдэглэгээг цэвэрлэнэ */
-  for (const el of [from, to, date, time, seats, livestock, cargoKg, cargoWhat, name, phone]) {
-    if (el) el.classList.remove('is-bad');
-  }
-  for (const key of ['route', 'date', 'time', 'seats', 'livestock', 'cargoKg', 'cargoWhat', 'name', 'phone']) {
-    const box = document.querySelector('[data-err-for="' + key + '"]');
-    if (box) box.hidden = true;
-  }
+  for (const bad of form.querySelectorAll('.is-bad')) setFieldError(bad, null, '');
+  for (const box of form.querySelectorAll('[data-err-for]')) box.hidden = true;
 
   let firstBad = null;
 
@@ -213,20 +244,21 @@ function validateForm() {
     firstBad = to;
   }
 
-  /* Огноо, цаг + сонгосон төрлийн заавал талбар. Нуугдсан талбарыг шалгахгүй. */
-  const simple = [[date, 'date'], [time, 'time']];
-  if (kind === 'passenger') simple.push([seats, 'seats']);
-  if (kind === 'livestock') simple.push([livestock, 'livestock']);
-  if (kind === 'cargo') {
-    simple.push([cargoKg, 'cargoKg']);
-    if (!isDriver) simple.push([cargoWhat, 'cargoWhat']);   /* жолоочид заавал биш */
+  /* Зөвхөн харагдах талбарыг шалгана. Үнэ, дайварын жин заавал биш. */
+  const fields = [date, time];
+  if (kind === 'passenger') fields.push(seats);
+  if (kind === 'livestock') fields.push(livestock);
+  if (kind === 'cargo' || kind === 'parcel') {
+    fields.push(cargoKg);
+    if (!isDriver) fields.push(cargoWhat);
   }
-  /* Дайвар: кг заавал биш; юу явуулахыг зөвхөн илгээгч заавал бичнэ */
-  if (kind === 'parcel' && !isDriver) simple.push([cargoWhat, 'cargoWhat']);
-  for (const pair of simple) {
-    if (!String(pair[0].value).trim() || (pair[0].type === 'number' && Number(pair[0].value) <= 0)) {
-      setFieldError(pair[0], pair[1], ERR_EMPTY);
-      if (!firstBad) firstBad = pair[0];
+  if (isDriver) fields.push(price);
+  for (const input of fields) {
+    const required = input !== price && !(input === cargoKg && kind === 'parcel');
+    const message = input.type === 'number' ? numberError(input, required) : (input.value.trim() ? '' : ERR_EMPTY);
+    if (message) {
+      setFieldError(input, input.name, message);
+      if (!firstBad) firstBad = input;
     }
   }
 
@@ -259,7 +291,7 @@ function clearErrorOnInput(e) {
 
   const keys = { fFrom: 'route', fTo: 'route', fDate: 'date', fTime: 'time', fSeats: 'seats',
     fLivestock: 'livestock', fCargoKg: 'cargoKg', fCargoWhat: 'cargoWhat',
-    fName: 'name', fPhone: 'phone' };
+    fPrice: 'price', fName: 'name', fPhone: 'phone' };
   const key = keys[el.id];
   if (!key) return;
 
@@ -315,10 +347,13 @@ function syncSubmit() {
   if (!form || !submit) return;
   const editing = !!form.dataset.editId;
   const consent = document.getElementById('fConsent');
+  const warning = document.getElementById('storageWarning');
+  if (editing || !consent.checked) warning.hidden = true;
+  const publish = warning.hidden ? 'Нийтлэх' : 'Тэгсэн ч нийтлэх';
   submit.textContent = formBusy
     ? (editing ? 'Хадгалж байна' : 'Нийтэлж байна')
-    : (editing ? 'Хадгалах' : 'Нийтлэх');
-  submit.disabled = formBusy || (!editing && !(consent && consent.checked));
+    : (editing ? 'Хадгалах' : publish);
+  submit.disabled = formBusy || (!editing && !consent.checked);
 }
 
 /* Дайварын линкээр ирсэн хүн юм явуулах гэж байгаа — үүрэг нь Захиалагч */
@@ -380,6 +415,7 @@ function closeModal() {
   if (!modal || modal.hidden) return;
 
   modal.hidden = true;
+  document.getElementById('storageWarning').hidden = true;
   document.body.classList.remove('is-locked');
   document.removeEventListener('keydown', onModalKeydown);
 
@@ -448,7 +484,9 @@ function initModal() {
 
   form.addEventListener('input', clearErrorOnInput);
   form.addEventListener('change', clearErrorOnInput);
-  document.getElementById('fConsent').addEventListener('change', syncSubmit);
+  document.getElementById('fPhone').addEventListener('blur', formatPhoneOnBlur);
+  const consent = document.getElementById('fConsent');
+  consent.addEventListener('change', syncSubmit);
 
   /* drivers.html-ийн «Зар оруулах» → index.html#order — энд ирээд нээгдэнэ */
   if (location.hash === '#order') {
@@ -456,17 +494,8 @@ function initModal() {
     history.replaceState(null, '', location.pathname + location.search);
     openModal();
     /* Зургаас ирсэн чиглэлийг л бөглөнө; нийтлэхийг хэрэглэгч шийднэ. */
-    for (const [key, id] of [['from', 'fFrom'], ['to', 'fTo']]) {
-      const value = (params.get(key) || '').trim();
-      if (!value) continue;
-      const select = document.getElementById(id);
-      if (!Array.from(select.options).some(option => option.value === value)) {
-        const option = el('option', null, value);
-        option.value = value;
-        select.appendChild(option);
-      }
-      select.value = value;
-    }
+    selectPlace(document.getElementById('fFrom'), (params.get('from') || '').slice(0, 60));
+    selectPlace(document.getElementById('fTo'), (params.get('to') || '').slice(0, 60));
   }
 
   /* Дайварын линк → index.html#dayvar — Захиалагч + Дайвар сонгосон маягт нээгдэнэ */
@@ -496,11 +525,21 @@ function initModal() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (formBusy || !validateForm()) return;
+    const editing = !!form.dataset.editId;
+    if (!editing && !consent.checked) return;
+    const canKeep = editing || canStoreAdToken();
+    const warning = document.getElementById('storageWarning');
+    if (!canKeep && warning.hidden) {
+      warning.hidden = false;
+      syncSubmit();
+      warning.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     formBusy = true;
     syncSubmit();
     try {
-      if (form.dataset.editId) await submitEdit(form);
-      else await submitNew(form);
+      if (editing) await submitEdit(form);
+      else await submitNew(form, canKeep);
     } finally {
       formBusy = false;
       syncSubmit();
@@ -530,10 +569,7 @@ function openPendingEdit(final) {
   }
 }
 
-async function submitNew(form) {
-  const consent = document.getElementById('fConsent');
-  if (!consent.checked) return;   /* товч идэвхгүй ч давхар хамгаалалт */
-
+async function submitNew(form, canKeep) {
   const payload = readAdPayload(form);
   const phone = cleanPhone(document.getElementById('fPhone').value);
   const honeypot = document.getElementById('fHoneypot').value;
@@ -553,7 +589,7 @@ async function submitNew(form) {
   }
 
   /* Токен нэг л удаа ирнэ — хөтөчид хадгална. Хадгалж чадаагүй бол хэлнэ */
-  const kept = rememberMyAd(made.id, made.token);
+  const kept = canKeep && rememberMyAd(made.id, made.token);
   const row = Object.assign({}, payload, { id: made.id, created_at: new Date().toISOString() });
   cacheUpsertAd(row);
 
@@ -691,7 +727,7 @@ function readAdPayload(form) {
   const hasCargo = kind === 'cargo' || kind === 'parcel';
   const car = isDriver ? profileCar() : null;
   const text = (key) => String(fd.get(key) || '').trim();
-  const whole = (key) => { const n = Math.round(Number(fd.get(key))); return n > 0 ? n : null; };
+  const whole = (key) => Number(fd.get(key)) || null;
 
   return {
     role: role,
@@ -700,7 +736,7 @@ function readAdPayload(form) {
     to_loc: fd.get('to'),
     depart_date: fd.get('date'),
     depart_time: fd.get('time') || null,
-    seats: kind === 'passenger' ? (whole('seats') || 1) : null,
+    seats: kind === 'passenger' ? whole('seats') : null,
     livestock: kind === 'livestock' ? text('livestock') : null,
     cargo_kg: hasCargo ? whole('cargoKg') : null,
     cargo_what: hasCargo ? text('cargoWhat') : null,
@@ -812,8 +848,8 @@ function fillForm(form, post) {
   document.getElementById('fGherFurniture').checked = !!post.gherFurniture;
   document.getElementById('fGherHelp').checked = !!post.gherHelp;
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v == null ? '' : v; };
-  set('fFrom', post.from);
-  set('fTo', post.to);
+  selectPlace(document.getElementById('fFrom'), post.from);
+  selectPlace(document.getElementById('fTo'), post.to);
   set('fDate', post.date);
   set('fTime', post.time);
   set('fSeats', post.seats);
@@ -1311,7 +1347,7 @@ function loadPosts() {
 /* Формыг анхны байдалд нь буцаана — дараагийн зар цэвэрхэн эхэлнэ */
 function resetForm(form) {
   form.reset();
-  for (const bad of form.querySelectorAll('.is-bad')) bad.classList.remove('is-bad');
+  for (const bad of form.querySelectorAll('.is-bad')) setFieldError(bad, null, '');
   for (const box2 of form.querySelectorAll('.fld-err')) box2.hidden = true;
   delete form.dataset.editId;
   delete form.dataset.origDate;
@@ -1373,15 +1409,45 @@ function normalize(text) {
   return String(text).toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+/* Зөвхөн газрын нэрийг нэг мөр болгоно. Хүний нэр, тэмдэглэлээр хайх хэвээр. */
+function placeKey(name) {
+  const key = normalize(name).split(',')[0].replace(/[\s‐‑‒–—-]/g, '');
+  if (key === 'уб') return 'улаанбаатар';
+  if (key === 'дархануул') return 'дархан';
+  return key;
+}
+
+function searchWords(query) {
+  const text = normalize(query).replace(/улаан баатар/g, 'улаанбаатар').replace(/дархан уул/g, 'дархан-уул');
+  return text.split(' ').filter(Boolean).map(word => ({ word, place: placeKey(word) }));
+}
+
+/* Хоёр газар таарвал эхлээд явах чиглэл, дараа нь буцах чиглэл. */
+function searchRank(info, words) {
+  if (!words.length) return 0;
+  const from = placeKey(info.from);
+  const to = placeKey(info.to);
+  const route = [];
+  for (const { word, place } of words) {
+    if (place && (place === from || place === to)) route.push(place);
+    else if (!info.text.includes(word)) return null;
+  }
+  if (route.length === 2 && route[0] !== route[1]) return route[0] === from ? -2 : -1;
+  return 0;
+}
+
 /* Картын badge-аас хэн, ямар тээвэр гэдгийг уншина */
 function cardInfo(card) {
   let kind = 'passenger';
   for (const cls in KIND_BY_BADGE) {
     if (card.querySelector('.' + cls)) { kind = KIND_BY_BADGE[cls]; break; }
   }
+  const cities = card.querySelectorAll('.route-city');
   return {
     who: card.querySelector('.badge-request') ? 'passenger' : 'driver',
     kind: kind,
+    from: cities[0] ? cities[0].textContent : '',
+    to: cities[1] ? cities[1].textContent : '',
     text: normalize(card.textContent)
   };
 }
@@ -1393,7 +1459,7 @@ function readFilters() {
   return {
     who: who ? who.value : 'all',
     kind: kind ? kind.value : 'all',
-    words: input ? normalize(input.value).split(' ').filter(Boolean) : []
+    words: searchWords(input ? input.value : '')
   };
 }
 
@@ -1428,10 +1494,13 @@ function applyFilters() {
       continue;
     }
     const info = cardInfo(card);
+    const rank = searchRank(info, f.words);
     const ok = (f.who === 'all' || info.who === f.who) &&
                (f.kind === 'all' || info.kind === f.kind) &&
-               f.words.every((w) => info.text.indexOf(w) !== -1);
+               rank !== null;
     card.hidden = !ok;
+    /* Зөвхөн харагдах дарааллыг өөрчилнө. Хайлт арилгахад анхны дараалал сэргэнэ. */
+    card.style.order = ok && rank ? rank : '';
     if (ok) shown++;
   }
 
@@ -1514,6 +1583,12 @@ function closeSearch() {
   if (searchOpener && document.contains(searchOpener)) searchOpener.focus();
 }
 
+function scrollToResults() {
+  const title = document.getElementById('feedTitle') ||
+    (mobileQuery.matches && document.querySelector('.page-head .section-title'));
+  if (title) title.scrollIntoView({ block: 'start' });
+}
+
 function initFilters() {
   const form = document.getElementById('searchForm');
   const input = document.getElementById('searchInput');
@@ -1534,11 +1609,8 @@ function initFilters() {
       return;
     }
     applyFilters();
-    if (document.body.classList.contains('is-search-open')) {
-      closeSearch();
-      const title = document.querySelector('.section-title');
-      if (title) title.scrollIntoView({ block: 'start' });
-    }
+    closeSearch();
+    scrollToResults();
   });
 
   for (const radio of document.querySelectorAll('input[name="who"]')) {
@@ -1565,6 +1637,7 @@ function initFilters() {
   if (q && document.querySelector('.post-list:not(.profile-posts)')) {
     input.value = q;
     applyFilters();
+    scrollToResults();
   }
 }
 
@@ -1656,8 +1729,9 @@ async function revealPhone(btn) {
       showToast('Энэ зар хаагдсан эсвэл хугацаа нь өнгөрсөн байна', null, true);
       return;
     }
-    phoneMemo.set(id, phone);
     const digits = cleanPhone(phone);
+    if (!digits) throw dbError('server', 'bad_phone');
+    phoneMemo.set(id, digits);
     const num = el('span', 'stub-unit', formatPhone(digits));
     const call = el('a', 'btn btn-contact btn-phone', 'Залгах');
     call.href = 'tel:' + digits;

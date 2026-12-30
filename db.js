@@ -28,9 +28,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /* ── Утас ── */
 
-/* «9911 2233», «9911-2233» → «99112233» */
+/* Угтварын ард яг 8 цифр байвал салгана. Дотоодын дугаар ч 976-аар эхэлж болно. */
 function cleanPhone(v) {
-  return String(v || '').replace(/\D/g, '');
+  const compact = String(v || '').replace(/[\s().‐‑‒–—-]/g, '');
+  const match = /^(?:\+976|976|00976)?(\d{8})$/.exec(compact);
+  return match ? match[1] : '';
 }
 
 /* «99112233» → «9911-2233» */
@@ -151,6 +153,21 @@ function lsWrite(key, value) {
 
 /* ── Миний зарууд: засах эрх (токен) ── */
 
+/* Өмнөх зарын эрхийг хөндөхгүйгээр бичиж, буцааж уншиж чадах эсэхийг шалгана. */
+function canStoreAdToken() {
+  const key = MY_ADS_KEY + '_test_' + Date.now();
+  try {
+    localStorage.setItem(key, key);
+    try {
+      return localStorage.getItem(key) === key;
+    } finally {
+      localStorage.removeItem(key);
+    }
+  } catch (err) {
+    return false;
+  }
+}
+
 function readMyAds() {
   const list = lsRead(MY_ADS_KEY, []);
   return Array.isArray(list)
@@ -162,7 +179,7 @@ function readMyAds() {
 function rememberMyAd(id, token) {
   const list = readMyAds().filter((a) => a.id !== id);
   list.unshift({ id: id, token: token });
-  return lsWrite(MY_ADS_KEY, list);
+  return lsWrite(MY_ADS_KEY, list) && myAdToken(id) === token;
 }
 
 function forgetMyAd(id) {
